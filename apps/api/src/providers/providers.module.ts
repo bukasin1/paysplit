@@ -1,0 +1,80 @@
+import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import type { Env } from '../config/env.js';
+import { DojahKycProvider } from './dojah.kyc-provider.js';
+import { BrevoEmailProvider, LogEmailProvider } from './email.adapters.js';
+import { EMAIL_PROVIDER } from './email-provider.js';
+import { JOB_QUEUE } from './job-queue.js';
+import { KYC_PROVIDER } from './kyc-provider.js';
+import { MonnifyPaymentProvider } from './monnify.payment-provider.js';
+import { PAYMENT_PROVIDER } from './payment-provider.js';
+import { PgBossJobQueue } from './pg-boss.job-queue.js';
+
+// The only place that knows which vendor backs each port. Swapping a provider =
+// add an adapter + a case here + an env value.
+
+type Config = ConfigService<Env, true>;
+
+function required(config: Config, ...keys: (keyof Env)[]): string[] {
+  return keys.map((key) => {
+    const value = config.get(key, { infer: true });
+    if (!value) throw new Error(`Missing required environment variable ${key}`);
+    return String(value);
+  });
+}
+
+@Global()
+@Module({
+  providers: [
+    {
+      provide: PAYMENT_PROVIDER,
+      inject: [ConfigService],
+      useFactory: (config: Config) => {
+        const [apiKey, secretKey, contractCode, walletAccountNumber] = required(
+          config,
+          'MONNIFY_API_KEY',
+          'MONNIFY_SECRET_KEY',
+          'MONNIFY_CONTRACT_CODE',
+          'MONNIFY_WALLET_ACCOUNT_NUMBER',
+        );
+        return new MonnifyPaymentProvider({
+          baseUrl: config.get('MONNIFY_BASE_URL'),
+          apiKey,
+          secretKey,
+          contractCode,
+          walletAccountNumber,
+        });
+      },
+    },
+    {
+      provide: KYC_PROVIDER,
+      inject: [ConfigService],
+      useFactory: (config: Config) => {
+        const [appId, secretKey] = required(config, 'DOJAH_APP_ID', 'DOJAH_SECRET_KEY');
+        return new DojahKycProvider(config.get('DOJAH_BASE_URL'), appId, secretKey);
+      },
+    },
+    {
+      provide: EMAIL_PROVIDER,
+      inject: [ConfigService],
+      useFactory: (config: Config) => {
+        if (config.get('EMAIL_PROVIDER') === 'log') return new LogEmailProvider();
+        const [apiKey] = required(config, 'BREVO_API_KEY');
+        return new BrevoEmailProvider(apiKey, config.get('EMAIL_FROM'));
+      },
+    },
+    {
+      provide: JOB_QUEUE,
+      inject: [ConfigService],
+      useFactory: (config: Config) => PgBossJobQueue.connect(config.get('DATABASE_URL')),
+    },
+  ],
+  exports: [PAYMENT_PROVIDER, KYC_PROVIDER, EMAIL_PROVIDER, JOB_QUEUE],
+})
+export class ProvidersModule implements OnApplicationShutdown {
+  constructor(@Inject(JOB_QUEUE) private readonly jobs: PgBossJobQueue) {}
+
+  async onApplicationShutdown() {
+    await this.jobs.close();
+  }
+}
