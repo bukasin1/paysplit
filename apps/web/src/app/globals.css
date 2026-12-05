@@ -1,26 +1,44 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
+@theme {
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+  --color-brand-50: #ebf6fe;
+  --color-brand-100: #d6edfd;
+  --color-brand-150: #c2e5fc;
+  --color-brand-200: #addcfb;
+  --color-brand-300: #85caf9;
+  --color-brand-400: #5cb9f7;
+  --color-brand-500: #33a7f5;
+  --color-brand-600: #2986c4;
+  --color-brand-700: #1f6493;
+  --color-brand-800: #144362;
+  --color-brand-850: #0f324a;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-ink: #0b0f14;
+  --color-surface: #fbfbfb;
+  --color-danger: #ff383c;
+  --color-success: #34c759;
+  --color-warning: #ff9538;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-surface);
+  color: #111827;
+}
+
+.hero-glow {
+  background:
+    radial-gradient(60% 80% at 20% 100%, rgb(31 100 147 / 0.55), transparent 70%),
+    radial-gradient(50% 60% at 90% 0%, rgb(51 167 245 / 0.25), transparent 70%), #05080c;
+}
+
+.kpi-card {
+  background: linear-gradient(180deg, #eef7fe 0%, #ffffff 70%);
+}
+
+@media print {
+  .no-print {
+    display: none !important;
+  }
 }
