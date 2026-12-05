@@ -35,7 +35,10 @@ describe('planAllocations', () => {
       rule({ method: 'percentage', value: 5000, priority: 2 }),
     ];
     const plan = planAllocations(rules, naira(1000), naira(1000));
-    expect(plan.allocations[1]).toMatchObject({ requestedAmount: naira(500), status: 'allocated' });
+    expect(plan.allocations[1]).toMatchObject({
+      requestedAmount: naira(500),
+      status: 'allocated',
+    });
     expect(plan.remainderAmount).toBe(0);
   });
 
@@ -47,7 +50,11 @@ describe('planAllocations', () => {
     ];
     const plan = planAllocations(rules, naira(1000), naira(1000));
     expect(plan.allocations.map((a) => a.status)).toEqual(['allocated', 'skipped', 'allocated']);
-    expect(plan.allocations[1]).toMatchObject({ requestedAmount: naira(500), availableBefore: naira(300), amount: 0 });
+    expect(plan.allocations[1]).toMatchObject({
+      requestedAmount: naira(500),
+      availableBefore: naira(300),
+      amount: 0,
+    });
     expect(plan.remainderAmount).toBe(naira(100));
   });
 
@@ -79,9 +86,21 @@ describe('orderRules', () => {
     const t = new Date(2026, 0, 1);
     const rules: AllocationRule[] = [
       { id: 'c', method: 'fixed', value: 1, priority: 2, createdAt: t },
-      { id: 'b', method: 'fixed', value: 1, priority: 1, createdAt: new Date(t.getTime() + 1) },
+      {
+        id: 'b',
+        method: 'fixed',
+        value: 1,
+        priority: 1,
+        createdAt: new Date(t.getTime() + 1),
+      },
       { id: 'a', method: 'fixed', value: 1, priority: 1, createdAt: t },
-      { id: 'd', method: 'fixed', value: 1, priority: 1, createdAt: new Date(t.getTime() + 1) },
+      {
+        id: 'd',
+        method: 'fixed',
+        value: 1,
+        priority: 1,
+        createdAt: new Date(t.getTime() + 1),
+      },
     ];
     expect(orderRules(rules).map((r) => r.id)).toEqual(['a', 'b', 'd', 'c']);
   });

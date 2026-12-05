@@ -60,7 +60,10 @@ describe('LedgerService', () => {
     const user = await createUser(db);
     expect(await ledger.account(db, user.id, 'salary')).toBe(await ledger.account(db, user.id, 'salary'));
 
-    const [wallet] = await db.insert(wallets).values({ userId: user.id, name: 'Rent', category: 'housing' }).returning();
+    const [wallet] = await db
+      .insert(wallets)
+      .values({ userId: user.id, name: 'Rent', category: 'housing' })
+      .returning();
     const walletAccount = await ledger.walletAccount(db, user.id, wallet.id);
     expect(await ledger.walletAccount(db, user.id, wallet.id)).toBe(walletAccount);
     expect(await ledger.walletBalances([wallet.id])).toEqual(new Map([[wallet.id, 0]]));
@@ -94,9 +97,24 @@ describe('LedgerService', () => {
 
 describe('assertBalanced', () => {
   it('rejects unbalanced, single-sided, zero and fractional postings', () => {
-    expect(() => assertBalanced([{ accountId: 'a', amount: 1 }, { accountId: 'b', amount: -2 }])).toThrow(/Unbalanced/);
+    expect(() =>
+      assertBalanced([
+        { accountId: 'a', amount: 1 },
+        { accountId: 'b', amount: -2 },
+      ]),
+    ).toThrow(/Unbalanced/);
     expect(() => assertBalanced([{ accountId: 'a', amount: 1 }])).toThrow(/two postings/);
-    expect(() => assertBalanced([{ accountId: 'a', amount: 0 }, { accountId: 'b', amount: 0 }])).toThrow(/Invalid/);
-    expect(() => assertBalanced([{ accountId: 'a', amount: 0.5 }, { accountId: 'b', amount: -0.5 }])).toThrow(/Invalid/);
+    expect(() =>
+      assertBalanced([
+        { accountId: 'a', amount: 0 },
+        { accountId: 'b', amount: 0 },
+      ]),
+    ).toThrow(/Invalid/);
+    expect(() =>
+      assertBalanced([
+        { accountId: 'a', amount: 0.5 },
+        { accountId: 'b', amount: -0.5 },
+      ]),
+    ).toThrow(/Invalid/);
   });
 });

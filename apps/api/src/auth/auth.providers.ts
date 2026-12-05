@@ -45,7 +45,10 @@ export class CredentialsService {
     if (await this.users.findCredentials(input.email)) {
       throw new ConflictException('An account with this email already exists');
     }
-    return this.users.create({ ...profile, passwordHash: await this.hasher.hash(password) });
+    return this.users.create({
+      ...profile,
+      passwordHash: await this.hasher.hash(password),
+    });
   }
 
   /** The user, or null when the email or password is wrong. Constant-time for unknown emails. */
@@ -102,7 +105,13 @@ export class PasswordResetMailer extends PasswordResetHandler {
 
   async findUser(email: string) {
     const found = await this.users.findCredentials(email);
-    return found && { id: found.user.id, email: found.user.email, passwordHash: found.passwordHash };
+    return (
+      found && {
+        id: found.user.id,
+        email: found.user.email,
+        passwordHash: found.passwordHash,
+      }
+    );
   }
 
   async send(link: PasswordResetLink) {

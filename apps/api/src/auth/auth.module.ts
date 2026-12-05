@@ -10,7 +10,7 @@ import {
   SessionAuth,
 } from './auth.providers.js';
 import { DrizzleAuthenticationStore } from './drizzle-authentication.store.js';
-import { AdminGuard, VerifiedCustomerGuard } from './guards.js';
+import { AdminGuard, CustomerGuard, VerifiedCustomerGuard } from './guards.js';
 
 @Global()
 @Module({
@@ -24,8 +24,9 @@ import { AdminGuard, VerifiedCustomerGuard } from './guards.js';
     PasswordResetMailer,
     AdminSeeder,
     AdminGuard,
+    CustomerGuard,
     VerifiedCustomerGuard,
   ],
-  exports: [UsersRepository, AdminGuard, VerifiedCustomerGuard],
+  exports: [UsersRepository, AdminGuard, CustomerGuard, VerifiedCustomerGuard],
 })
 export class AuthModule {}

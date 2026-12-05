@@ -16,7 +16,10 @@ export const signUpSchema = z
   });
 export type SignUpDto = z.infer<typeof signUpSchema>;
 
-export const signInSchema = z.object({ email: z.email(), password: z.string().min(1) });
+export const signInSchema = z.object({
+  email: z.email(),
+  password: z.string().min(1),
+});
 export type SignInDto = z.infer<typeof signInSchema>;
 
 export const emailSchema = z.object({ email: z.email() });
@@ -25,7 +28,10 @@ export type EmailDto = z.infer<typeof emailSchema>;
 export const tokenSchema = z.object({ token: z.string().min(1) });
 export type TokenDto = z.infer<typeof tokenSchema>;
 
-export const resetPasswordSchema = z.object({ token: z.string().min(1), password });
+export const resetPasswordSchema = z.object({
+  token: z.string().min(1),
+  password,
+});
 export type ResetPasswordDto = z.infer<typeof resetPasswordSchema>;
 
 /** The address the request body names, normalised, or `''` (for the per-account throttler). */

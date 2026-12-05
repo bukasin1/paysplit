@@ -46,7 +46,10 @@ export class UsersRepository {
         firstName: 'PaySplit',
         lastName: 'Admin',
       })
-      .onConflictDoUpdate({ target: users.email, set: { passwordHash, role: 'admin', emailVerified: true } });
+      .onConflictDoUpdate({
+        target: users.email,
+        set: { passwordHash, role: 'admin', emailVerified: true },
+      });
   }
 
   async findById(id: string): Promise<User | null> {
@@ -55,7 +58,10 @@ export class UsersRepository {
   }
 
   async findCredentials(email: string): Promise<{ user: User; passwordHash: string | null } | null> {
-    const [row] = await this.db.select().from(users).where(eq(users.email, normalizeEmail(email)));
+    const [row] = await this.db
+      .select()
+      .from(users)
+      .where(eq(users.email, normalizeEmail(email)));
     return row ? { user: toUser(row), passwordHash: row.passwordHash } : null;
   }
 

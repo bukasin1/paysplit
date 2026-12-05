@@ -74,7 +74,10 @@ export class MonnifyPaymentProvider implements PaymentProvider {
   async resolveAccount(bankCode: string, accountNumber: string): Promise<string | null> {
     const query = new URLSearchParams({ accountNumber, bankCode });
     try {
-      const account = await this.request<{ accountName: string }>('GET', `/api/v2/disbursements/account/validate?${query}`);
+      const account = await this.request<{ accountName: string }>(
+        'GET',
+        `/api/v2/disbursements/account/validate?${query}`,
+      );
       return account.accountName || null;
     } catch (error) {
       if (error instanceof MonnifyError && error.httpStatus < 500) return null;
@@ -83,22 +86,21 @@ export class MonnifyPaymentProvider implements PaymentProvider {
   }
 
   async createSalaryAccount(input: CreateSalaryAccountInput): Promise<SalaryAccountDetails> {
-    const body = await this.request<{ accountReference: string; accounts: Record<string, string>[] }>(
-      'POST',
-      '/api/v2/bank-transfer/reserved-accounts',
-      {
-        accountReference: input.reference,
-        accountName: input.accountName,
-        currencyCode: 'NGN',
-        contractCode: this.config.contractCode,
-        customerEmail: input.customerEmail,
-        customerName: input.customerName,
-        bvn: input.bvn,
-        nin: input.nin,
-        getAllAvailableBanks: false,
-        preferredBanks: ['50515'], // Moniepoint MFB
-      },
-    );
+    const body = await this.request<{
+      accountReference: string;
+      accounts: Record<string, string>[];
+    }>('POST', '/api/v2/bank-transfer/reserved-accounts', {
+      accountReference: input.reference,
+      accountName: input.accountName,
+      currencyCode: 'NGN',
+      contractCode: this.config.contractCode,
+      customerEmail: input.customerEmail,
+      customerName: input.customerName,
+      bvn: input.bvn,
+      nin: input.nin,
+      getAllAvailableBanks: false,
+      preferredBanks: ['50515'], // Moniepoint MFB
+    });
     const [account] = body.accounts;
     return {
       providerReference: body.accountReference,
@@ -128,7 +130,10 @@ export class MonnifyPaymentProvider implements PaymentProvider {
       if (!(error instanceof MonnifyError) || error.httpStatus >= 500) throw error;
       const existing = await this.getTransfer(input.reference);
       if (existing.status !== 'not_found') return existing;
-      return { status: 'failed', failureReason: error.body.responseMessage ?? error.message };
+      return {
+        status: 'failed',
+        failureReason: error.body.responseMessage ?? error.message,
+      };
     }
   }
 
@@ -197,8 +202,15 @@ export class MonnifyPaymentProvider implements PaymentProvider {
   private async accessToken(): Promise<string> {
     if (this.token && this.token.expiresAt > Date.now()) return this.token.value;
     const basic = Buffer.from(`${this.config.apiKey}:${this.config.secretKey}`).toString('base64');
-    const body = await this.send<{ accessToken: string; expiresIn: number }>('POST', '/api/v1/auth/login', `Basic ${basic}`);
-    this.token = { value: body.accessToken, expiresAt: Date.now() + (body.expiresIn - 60) * 1000 };
+    const body = await this.send<{ accessToken: string; expiresIn: number }>(
+      'POST',
+      '/api/v1/auth/login',
+      `Basic ${basic}`,
+    );
+    this.token = {
+      value: body.accessToken,
+      expiresAt: Date.now() + (body.expiresIn - 60) * 1000,
+    };
     return body.accessToken;
   }
 

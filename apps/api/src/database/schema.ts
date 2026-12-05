@@ -56,10 +56,7 @@ export const users = pgTable('users', {
   monthlySalary: money(),
   expectedPayDay: integer(),
   onboardedAt: at(),
-  notificationPreferences: jsonb()
-    .$type<NotificationPreferences>()
-    .notNull()
-    .default({ email: true, inApp: true }),
+  notificationPreferences: jsonb().$type<NotificationPreferences>().notNull().default({ email: true, inApp: true }),
   disabledAt: at(),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
@@ -166,8 +163,12 @@ export const splitRules = pgTable(
   },
   (t) => [
     index().on(t.userId),
-    uniqueIndex().on(t.walletId).where(sql`${t.deletedAt} is null`),
-    uniqueIndex().on(t.beneficiaryId).where(sql`${t.deletedAt} is null`),
+    uniqueIndex()
+      .on(t.walletId)
+      .where(sql`${t.deletedAt} is null`),
+    uniqueIndex()
+      .on(t.beneficiaryId)
+      .where(sql`${t.deletedAt} is null`),
     check('split_rules_one_destination', sql`num_nonnulls(${t.walletId}, ${t.beneficiaryId}) = 1`),
     check('split_rules_priority', sql`${t.priority} between 1 and 10`),
     check('split_rules_value', sql`${t.value} > 0`),

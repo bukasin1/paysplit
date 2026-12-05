@@ -7,6 +7,11 @@ import { TerminusModule } from '@nestjs/terminus';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AuthModule } from './auth/auth.module.js';
+import { CommonModule } from './common/common.module.js';
+import { KycModule } from './kyc/kyc.module.js';
+import { PaymentsModule } from './payments/payments.module.js';
+import { ProfileModule } from './profile/profile.module.js';
+import { SplitsModule } from './splits/splits.module.js';
 import { accountEmail } from './auth/auth.schemas.js';
 import { type Env, envSchema } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
@@ -14,7 +19,10 @@ import { ProvidersModule } from './providers/providers.module.js';
 
 @Module({
   imports: [
-    ConfigModule.forRoot({ isGlobal: true, validate: (config) => envSchema.parse(config) }),
+    ConfigModule.forRoot({
+      isGlobal: true,
+      validate: (config) => envSchema.parse(config),
+    }),
     DrizzleModule.forRootAsync({
       useFactory: () => ({ drizzle, connection: process.env.DATABASE_URL! }),
     }),
@@ -34,7 +42,11 @@ import { ProvidersModule } from './providers/providers.module.js';
       useFactory: (config: ConfigService<Env, true>) => {
         const appUrl = config.get('APP_URL', { infer: true });
         return {
-          session: { absoluteTtl: '7d', idleTtl: '1d', trustedOrigins: [appUrl] },
+          session: {
+            absoluteTtl: '7d',
+            idleTtl: '1d',
+            trustedOrigins: [appUrl],
+          },
           emailVerification: { url: `${appUrl}/verify-email`, ttl: '24h' },
           passwordReset: { url: `${appUrl}/reset-password` },
         };
@@ -43,6 +55,11 @@ import { ProvidersModule } from './providers/providers.module.js';
     TerminusModule,
     ProvidersModule,
     AuthModule,
+    CommonModule,
+    ProfileModule,
+    PaymentsModule,
+    KycModule,
+    SplitsModule,
   ],
   controllers: [HealthController],
   providers: [

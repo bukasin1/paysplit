@@ -13,7 +13,11 @@ export class BrevoEmailProvider implements EmailProvider {
   async send(message: EmailMessage): Promise<void> {
     const response = await fetch('https://api.brevo.com/v3/smtp/email', {
       method: 'POST',
-      headers: { 'api-key': this.apiKey, 'content-type': 'application/json', accept: 'application/json' },
+      headers: {
+        'api-key': this.apiKey,
+        'content-type': 'application/json',
+        accept: 'application/json',
+      },
       body: JSON.stringify({
         sender: parseAddress(this.from),
         to: [{ email: message.to }],

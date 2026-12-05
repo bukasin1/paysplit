@@ -55,15 +55,23 @@ export class LedgerService {
       return { id: existing.id, created: false };
     }
 
-    await tx
-      .insert(ledgerEntries)
-      .values(postings.map((p) => ({ transactionId: created.id, accountId: p.accountId, amount: p.amount })));
+    await tx.insert(ledgerEntries).values(
+      postings.map((p) => ({
+        transactionId: created.id,
+        accountId: p.accountId,
+        amount: p.amount,
+      })),
+    );
     return { id: created.id, created: true };
   }
 
   /** The user's account of a given type, created on first use. */
   async account(tx: Tx, userId: string, type: Exclude<LedgerAccountType, 'wallet'>): Promise<string> {
-    const where = and(eq(ledgerAccounts.userId, userId), eq(ledgerAccounts.type, type), isNull(ledgerAccounts.walletId));
+    const where = and(
+      eq(ledgerAccounts.userId, userId),
+      eq(ledgerAccounts.type, type),
+      isNull(ledgerAccounts.walletId),
+    );
     return this.findOrCreate(tx, { userId, type }, where);
   }
 
@@ -81,7 +89,9 @@ export class LedgerService {
 
   async balance(tx: Tx, accountId: string): Promise<number> {
     const [row] = await tx
-      .select({ balance: sql<string>`coalesce(sum(${ledgerEntries.amount}), 0)` })
+      .select({
+        balance: sql<string>`coalesce(sum(${ledgerEntries.amount}), 0)`,
+      })
       .from(ledgerEntries)
       .where(eq(ledgerEntries.accountId, accountId));
     return Number(row.balance);

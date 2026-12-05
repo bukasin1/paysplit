@@ -13,6 +13,8 @@ async function bootstrap() {
 
   // Behind Render's proxy: rate limits and logs need the client's IP.
   app.set('trust proxy', 1);
+  // Room for a KYC selfie (base64 JPEG).
+  app.useBodyParser('json', { limit: '6mb' });
   app.setGlobalPrefix('api', { exclude: ['health', 'ready'] });
   app.enableCors({ origin: [appUrl], credentials: true });
   app.enableCsrfProtection({ trustedOrigins: [appUrl] });

@@ -35,7 +35,10 @@ import {
   tokenSchema,
 } from './auth.schemas.js';
 
-const signInLimits = { default: { limit: 30, ttl: minutes(15) }, account: { limit: 5, ttl: minutes(15) } };
+const signInLimits = {
+  default: { limit: 30, ttl: minutes(15) },
+  account: { limit: 5, ttl: minutes(15) },
+};
 
 @ApiTags('auth')
 @Controller('auth')
@@ -107,7 +110,10 @@ export class AuthController {
 
   /** Same answer, as fast, whether or not the address has an account. */
   @Public()
-  @Throttle({ default: { limit: 10, ttl: minutes(15) }, account: { limit: 3, ttl: minutes(15), getTracker: accountEmail } })
+  @Throttle({
+    default: { limit: 10, ttl: minutes(15) },
+    account: { limit: 3, ttl: minutes(15), getTracker: accountEmail },
+  })
   @Post('password/forgot')
   @HttpCode(202)
   forgotPassword(@Body({ schema: emailSchema }) body: EmailDto) {

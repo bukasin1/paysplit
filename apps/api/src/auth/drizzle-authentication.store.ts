@@ -1,4 +1,3 @@
-
 import { Injectable } from '@nestjs/common';
 import {
   AuthenticationStorage,
@@ -149,7 +148,12 @@ export class DrizzleAuthenticationStore
    * deadlock: the loser would answer with a 500 instead of a 401.
    */
   private async revokeRefreshTokens(rows: SQL): Promise<void> {
-    const locked = this.db.select({ id: refreshTokens.id }).from(refreshTokens).where(rows).orderBy(refreshTokens.id).for('update');
+    const locked = this.db
+      .select({ id: refreshTokens.id })
+      .from(refreshTokens)
+      .where(rows)
+      .orderBy(refreshTokens.id)
+      .for('update');
     await this.db.update(refreshTokens).set({ revoked: true }).where(inArray(refreshTokens.id, locked));
   }
 
@@ -169,14 +173,21 @@ export class DrizzleAuthenticationStore
       await this.db.delete(mfaAuthenticators).where(eq(mfaAuthenticators.userId, userId));
       return;
     }
-    const values = { secret: record.secret, confirmed: record.confirmed, pendingSecret: record.pendingSecret ?? null };
+    const values = {
+      secret: record.secret,
+      confirmed: record.confirmed,
+      pendingSecret: record.pendingSecret ?? null,
+    };
     await this.db
       .insert(mfaAuthenticators)
       .values({ userId, ...values, lastUsedStep: record.lastUsedStep })
       .onConflictDoUpdate({
         target: mfaAuthenticators.userId,
         // Never lower the claimed step: the record may have been read before a claim.
-        set: { ...values, lastUsedStep: sql`greatest(${mfaAuthenticators.lastUsedStep}, excluded.last_used_step)` },
+        set: {
+          ...values,
+          lastUsedStep: sql`greatest(${mfaAuthenticators.lastUsedStep}, excluded.last_used_step)`,
+        },
       });
   }
 
@@ -253,7 +264,11 @@ export class DrizzleAuthenticationStore
   // Sign-ins with Google in progress
 
   async saveOidcState({ link, ...login }: OidcTransaction): Promise<void> {
-    await this.db.insert(oidcLogins).values({ ...login, linkUserId: link?.userId, linkSessionId: link?.sessionId });
+    await this.db.insert(oidcLogins).values({
+      ...login,
+      linkUserId: link?.userId,
+      linkSessionId: link?.sessionId,
+    });
     await this.trim(oidcLogins, login.createdAt);
   }
 
@@ -301,7 +316,9 @@ export class DrizzleAuthenticationStore
 }
 
 /** A row without its NULL columns: the package's records leave optional fields out. */
-type WithoutNulls<T> = { [K in keyof T as null extends T[K] ? never : K]: T[K] } & {
+type WithoutNulls<T> = {
+  [K in keyof T as null extends T[K] ? never : K]: T[K];
+} & {
   [K in keyof T as null extends T[K] ? K : never]?: Exclude<T[K], null>;
 };
 

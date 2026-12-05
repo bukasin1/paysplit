@@ -17,6 +17,8 @@ export const envSchema = z.object({
   MONNIFY_WALLET_ACCOUNT_NUMBER: optional,
 
   KYC_PROVIDER: z.enum(['dojah']).default('dojah'),
+  // Sandbox IDs belong to test identities; set false there so any account name passes.
+  KYC_STRICT_NAME_MATCH: z.stringbool().default(true),
   DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
   DOJAH_APP_ID: optional,
   DOJAH_SECRET_KEY: optional,

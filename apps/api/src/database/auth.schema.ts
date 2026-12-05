@@ -1,4 +1,3 @@
-
 // The store's Drizzle tables. drizzle-kit generates the migrations from this file.
 import { boolean, index, integer, jsonb, pgTable, primaryKey, text, timestamp } from 'drizzle-orm/pg-core';
 
@@ -18,10 +17,7 @@ export const sessions = pgTable(
     mfa: text('mfa', { enum: ['pending', 'verified'] }),
     metadata: jsonb('metadata').$type<Record<string, unknown>>(),
   },
-  (table) => [
-    index('sessions_user_id_idx').on(table.userId),
-    index('sessions_expires_at_idx').on(table.expiresAt),
-  ],
+  (table) => [index('sessions_user_id_idx').on(table.userId), index('sessions_expires_at_idx').on(table.expiresAt)],
 );
 
 export const refreshTokens = pgTable(
@@ -108,7 +104,9 @@ export const emailTokens = pgTable(
   'email_tokens',
   {
     id: text('id').primaryKey(),
-    purpose: text('purpose', { enum: ['password-reset', 'email-verification'] }).notNull(),
+    purpose: text('purpose', {
+      enum: ['password-reset', 'email-verification'],
+    }).notNull(),
     userId: text('user_id').notNull(),
     email: text('email').notNull(),
     fingerprint: text('fingerprint'),

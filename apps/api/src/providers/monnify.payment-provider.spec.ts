@@ -21,7 +21,11 @@ describe('MonnifyPaymentProvider webhooks', () => {
   it('rejects missing, wrong or tampered signatures', () => {
     expect(monnify.verifyWebhook(body, {})).toBe(false);
     expect(monnify.verifyWebhook(body, { 'monnify-signature': 'abc' })).toBe(false);
-    expect(monnify.verifyWebhook(Buffer.from(`${body} `), { 'monnify-signature': signature })).toBe(false);
+    expect(
+      monnify.verifyWebhook(Buffer.from(`${body} `), {
+        'monnify-signature': signature,
+      }),
+    ).toBe(false);
   });
 
   it('normalises a reserved-account payment into kobo', () => {
@@ -52,7 +56,11 @@ describe('MonnifyPaymentProvider webhooks', () => {
     expect(
       monnify.parseWebhook({
         eventType: 'FAILED_DISBURSEMENT',
-        eventData: { reference: 'tr-1', status: 'FAILED', transactionDescription: 'Invalid account' },
+        eventData: {
+          reference: 'tr-1',
+          status: 'FAILED',
+          transactionDescription: 'Invalid account',
+        },
       }),
     ).toEqual({
       type: 'transfer_updated',

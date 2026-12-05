@@ -27,10 +27,7 @@ export interface AllocationPlan {
 /** Priority ascending (1 runs first); ties go to the older rule, then id, so runs are deterministic. */
 export function orderRules<T extends AllocationRule>(rules: readonly T[]): T[] {
   return [...rules].sort(
-    (a, b) =>
-      a.priority - b.priority ||
-      a.createdAt.getTime() - b.createdAt.getTime() ||
-      a.id.localeCompare(b.id),
+    (a, b) => a.priority - b.priority || a.createdAt.getTime() - b.createdAt.getTime() || a.id.localeCompare(b.id),
   );
 }
 
@@ -58,13 +55,29 @@ export function planAllocations(
     const requested = requestedAmount(rule, baseAmount);
     const availableBefore = remaining;
     if (requested <= 0 || requested > remaining) {
-      return { ruleId: rule.id, requestedAmount: requested, amount: 0, availableBefore, status: 'skipped' };
+      return {
+        ruleId: rule.id,
+        requestedAmount: requested,
+        amount: 0,
+        availableBefore,
+        status: 'skipped',
+      };
     }
     remaining -= requested;
-    return { ruleId: rule.id, requestedAmount: requested, amount: requested, availableBefore, status: 'allocated' };
+    return {
+      ruleId: rule.id,
+      requestedAmount: requested,
+      amount: requested,
+      availableBefore,
+      status: 'allocated',
+    };
   });
 
-  return { allocations, allocatedAmount: available - remaining, remainderAmount: remaining };
+  return {
+    allocations,
+    allocatedAmount: available - remaining,
+    remainderAmount: remaining,
+  };
 }
 
 function assertKobo(amount: number) {

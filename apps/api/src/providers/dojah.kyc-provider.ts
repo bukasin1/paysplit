@@ -45,16 +45,26 @@ export class DojahKycProvider implements KycProvider {
     if (!result) return { status: 'rejected', reason: 'Identity not found' };
     if (result.match) return { status: 'approved' };
     if (result.confidence_value >= REVIEW_CONFIDENCE) {
-      return { status: 'pending_review', reason: `Selfie match ${result.confidence_value.toFixed(1)}%` };
+      return {
+        status: 'pending_review',
+        reason: `Selfie match ${result.confidence_value.toFixed(1)}%`,
+      };
     }
-    return { status: 'rejected', reason: 'Selfie did not match the photo on record' };
+    return {
+      status: 'rejected',
+      reason: 'Selfie did not match the photo on record',
+    };
   }
 
   /** The response `entity`, or null when Dojah reports the identity as not found. */
   private async request(method: 'GET' | 'POST', path: string, body?: object): Promise<DojahEntity | null> {
     const response = await fetch(`${this.baseUrl}${path}`, {
       method,
-      headers: { Authorization: this.secretKey, AppId: this.appId, 'content-type': 'application/json' },
+      headers: {
+        Authorization: this.secretKey,
+        AppId: this.appId,
+        'content-type': 'application/json',
+      },
       body: body ? JSON.stringify(body) : undefined,
       signal: AbortSignal.timeout(20_000),
     });
