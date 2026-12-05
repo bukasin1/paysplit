@@ -1,0 +1,34 @@
+import { z } from 'zod';
+
+const optional = z.string().min(1).optional();
+
+export const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().default(4000),
+  DATABASE_URL: z.url(),
+  // Public URL of the web app: email links and CORS/CSRF trusted origin.
+  APP_URL: z.url().default('http://localhost:3000'),
+
+  PAYMENT_PROVIDER: z.enum(['monnify']).default('monnify'),
+  MONNIFY_BASE_URL: z.url().default('https://sandbox.monnify.com'),
+  MONNIFY_API_KEY: optional,
+  MONNIFY_SECRET_KEY: optional,
+  MONNIFY_CONTRACT_CODE: optional,
+  MONNIFY_WALLET_ACCOUNT_NUMBER: optional,
+
+  KYC_PROVIDER: z.enum(['dojah']).default('dojah'),
+  DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
+  DOJAH_APP_ID: optional,
+  DOJAH_SECRET_KEY: optional,
+
+  EMAIL_PROVIDER: z.enum(['brevo', 'log']).default('log'),
+  BREVO_API_KEY: optional,
+  EMAIL_FROM: z.string().default('PaySplit <no-reply@paysplit.app>'),
+
+  JOB_QUEUE: z.enum(['pg-boss']).default('pg-boss'),
+
+  ADMIN_EMAIL: optional,
+  ADMIN_PASSWORD: optional,
+});
+
+export type Env = z.infer<typeof envSchema>;
