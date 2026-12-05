@@ -39,3 +39,27 @@ export function accountEmail(req: { body?: { email?: unknown } }): string {
   const email = req.body?.email;
   return typeof email === 'string' ? email.trim().normalize('NFC').toLowerCase() : '';
 }
+
+export const changePasswordSchema = z
+  .object({
+    currentPassword: z.string().min(1).max(200),
+    password,
+    confirmPassword: z.string(),
+  })
+  .refine((body) => body.password === body.confirmPassword, {
+    message: 'Passwords do not match',
+    path: ['confirmPassword'],
+  });
+export type ChangePasswordDto = z.infer<typeof changePasswordSchema>;
+
+export const accountSchema = z
+  .object({
+    firstName: z.string().trim().min(1).max(60),
+    lastName: z.string().trim().min(1).max(60),
+    phone: z
+      .string()
+      .trim()
+      .regex(/^\+?\d{7,15}$/, 'Enter a valid phone number'),
+  })
+  .partial();
+export type AccountDto = z.infer<typeof accountSchema>;

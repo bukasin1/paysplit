@@ -401,3 +401,22 @@ export const appSettings = pgTable('app_settings', {
   updatedBy: uuid().references(() => users.id),
   updatedAt: updatedAt(),
 });
+
+/** Admin-initiated sandbox salary payments, matched to their pay-in by provider reference. */
+export const testPayins = pgTable(
+  'test_payins',
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id),
+    adminId: uuid()
+      .notNull()
+      .references(() => users.id),
+    amount: money().notNull(),
+    providerReference: text().notNull().unique(),
+    narration: text(),
+    createdAt: createdAt(),
+  },
+  (t) => [index().on(t.createdAt)],
+);

@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { eq } from 'drizzle-orm';
+import { and, count, desc, eq, isNull } from 'drizzle-orm';
 import { actionEmail } from '../auth/auth.emails.js';
 import type { Env } from '../config/env.js';
 import type { Database } from '../database/database.js';
@@ -25,6 +25,32 @@ export class NotificationsService {
     @Inject(EMAIL_PROVIDER) private readonly email: EmailProvider,
     private readonly config: ConfigService<Env, true>,
   ) {}
+
+  async list(userId: string) {
+    const [items, [{ unread }]] = await Promise.all([
+      this.db
+        .select()
+        .from(notifications)
+        .where(eq(notifications.userId, userId))
+        .orderBy(desc(notifications.createdAt))
+        .limit(50),
+      this.db
+        .select({ unread: count() })
+        .from(notifications)
+        .where(and(eq(notifications.userId, userId), isNull(notifications.readAt))),
+    ]);
+    return { items, unread };
+  }
+
+  /** Marks one notification, or all of them, as read. */
+  async markRead(userId: string, id?: string): Promise<void> {
+    await this.db
+      .update(notifications)
+      .set({ readAt: new Date() })
+      .where(
+        and(eq(notifications.userId, userId), isNull(notifications.readAt), id ? eq(notifications.id, id) : undefined),
+      );
+  }
 
   /** In-app and/or email, per the user's preferences. Never throws: a failed email must not undo a money movement. */
   async notify(userId: string, input: NotificationInput): Promise<void> {

@@ -1,3 +1,4 @@
+import { ProviderError } from './provider-error.js';
 import type { IdentityRecord, IdType, KycProvider, SelfieResult } from './kyc-provider.js';
 
 interface DojahEntity {
@@ -69,7 +70,7 @@ export class DojahKycProvider implements KycProvider {
       signal: AbortSignal.timeout(20_000),
     });
     if (response.status === 400 || response.status === 404) return null;
-    if (!response.ok) throw new Error(`Dojah ${method} ${path.split('?')[0]} failed: ${response.status}`);
+    if (!response.ok) throw new ProviderError(`Dojah ${method} ${path.split('?')[0]} failed: ${response.status}`);
     const json = (await response.json()) as { entity?: DojahEntity };
     return json.entity ?? null;
   }

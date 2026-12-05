@@ -6,6 +6,7 @@ import {
   ForbiddenException,
   Get,
   HttpCode,
+  Patch,
   Post,
   UnauthorizedException,
 } from '@nestjs/common';
@@ -18,11 +19,17 @@ import {
 } from '@nestjs/authentication';
 import { ApiTags } from '@nestjs/swagger';
 import { hours, minutes, SkipThrottle, Throttle } from '@nestjs/throttler';
+import { AuditService } from '../common/audit.service.js';
 import type { Role } from '../database/schema.js';
+import { UsersRepository } from '../users/users.repository.js';
 import type { User } from '../users/user.js';
 import { CredentialsService } from './auth.providers.js';
 import {
+  type AccountDto,
   accountEmail,
+  accountSchema,
+  type ChangePasswordDto,
+  changePasswordSchema,
   type EmailDto,
   emailSchema,
   type ResetPasswordDto,
@@ -48,6 +55,8 @@ export class AuthController {
     private readonly signInService: SignInService,
     private readonly emailVerification: EmailVerificationService,
     private readonly passwordReset: PasswordResetService,
+    private readonly users: UsersRepository,
+    private readonly audit: AuditService,
   ) {}
 
   @Public()
@@ -128,6 +137,41 @@ export class AuthController {
     const result = await this.passwordReset.reset(body.token, body.password);
     if (!result) throw new BadRequestException('This link is invalid or has expired');
     return { reset: true };
+  }
+
+  /** Name and phone, for customers and admins. */
+  @Patch('account')
+  async updateAccount(@CurrentUser() user: User, @Body({ schema: accountSchema }) body: AccountDto) {
+    await this.users.updateProfile(user.id, body);
+    await this.audit.log({
+      actorId: user.id,
+      actorRole: user.roles[0],
+      action: 'account.updated',
+      targetType: 'user',
+      targetId: user.id,
+      metadata: { fields: Object.keys(body) },
+    });
+    return this.users.findById(user.id);
+  }
+
+  /** Needs the current password; signs out every other session. */
+  @Throttle({ default: { limit: 10, ttl: minutes(15) } })
+  @Post('password/change')
+  @HttpCode(200)
+  async changePassword(@CurrentUser() user: User, @Body({ schema: changePasswordSchema }) body: ChangePasswordDto) {
+    if (!(await this.credentials.changePassword(user, body.currentPassword, body.password))) {
+      throw new BadRequestException('Your current password is incorrect');
+    }
+    await this.signInService.signOutEverywhere(user.id);
+    await this.signInService.signIn(user.id, { method: 'password' });
+    await this.audit.log({
+      actorId: user.id,
+      actorRole: user.roles[0],
+      action: 'auth.password_changed',
+      targetType: 'user',
+      targetId: user.id,
+    });
+    return { changed: true };
   }
 
   private async signInAs(role: Role, body: SignInDto) {

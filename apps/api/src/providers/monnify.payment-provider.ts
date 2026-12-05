@@ -1,4 +1,4 @@
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import type {
   Bank,
   CreateSalaryAccountInput,
@@ -6,9 +6,12 @@ import type {
   PaymentProvider,
   ProviderTransferStatus,
   SalaryAccountDetails,
+  SignedWebhook,
+  TestPayinInput,
   TransferInput,
   TransferResult,
 } from './payment-provider.js';
+import { ProviderError } from './provider-error.js';
 
 export interface MonnifyConfig {
   baseUrl: string;
@@ -37,7 +40,7 @@ interface MonnifyWebhook {
   eventData: Record<string, any>;
 }
 
-class MonnifyError extends Error {
+class MonnifyError extends ProviderError {
   constructor(
     readonly httpStatus: number,
     readonly body: Partial<MonnifyResponse<unknown>>,
@@ -145,6 +148,34 @@ export class MonnifyPaymentProvider implements PaymentProvider {
       if (error instanceof MonnifyError && error.httpStatus < 500) return { status: 'not_found' };
       throw error;
     }
+  }
+
+  simulateSalaryWebhook(input: TestPayinInput): SignedWebhook | null {
+    if (!this.config.baseUrl.includes('sandbox')) return null;
+    const providerReference = `MNFY|TEST|${Date.now()}|${randomUUID().slice(0, 8)}`;
+    const amount = toNaira(input.amount);
+    // Monnify timestamps are WAT (UTC+1) without a zone.
+    const paidOn = new Date(Date.now() + 3_600_000).toISOString().replace('T', ' ').replace('Z', '');
+    const rawBody = Buffer.from(
+      JSON.stringify({
+        eventType: 'SUCCESSFUL_TRANSACTION',
+        eventData: {
+          product: { type: 'RESERVED_ACCOUNT', reference: input.accountReference },
+          transactionReference: providerReference,
+          paymentReference: providerReference,
+          paidOn,
+          paymentDescription: input.narration,
+          paymentSourceInformation: [{ accountName: input.senderName, amountPaid: amount }],
+          amountPaid: amount,
+          totalPayable: amount,
+          paymentMethod: 'ACCOUNT_TRANSFER',
+          currency: 'NGN',
+          paymentStatus: 'PAID',
+        },
+      }),
+    );
+    const signature = createHmac('sha512', this.config.secretKey).update(rawBody).digest('hex');
+    return { rawBody, headers: { 'monnify-signature': signature }, providerReference };
   }
 
   verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): boolean {

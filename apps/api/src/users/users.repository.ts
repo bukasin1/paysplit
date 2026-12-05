@@ -70,6 +70,10 @@ export class UsersRepository {
   }
 
   /** Only if `email` is still the user's address: a link sent to an old one verifies nothing. */
+  async updateProfile(id: string, profile: { firstName?: string; lastName?: string; phone?: string }): Promise<void> {
+    await this.db.update(users).set(profile).where(eq(users.id, id));
+  }
+
   async markEmailVerified(id: string, email: string): Promise<boolean> {
     const rows = await this.db
       .update(users)

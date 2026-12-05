@@ -51,6 +51,13 @@ export class CredentialsService {
     });
   }
 
+  /** False when the current password is wrong. */
+  async changePassword(user: User, current: string, next: string): Promise<boolean> {
+    if (!(await this.verify(user.email, current))) return false;
+    await this.users.updatePasswordHash(user.id, await this.hasher.hash(next));
+    return true;
+  }
+
   /** The user, or null when the email or password is wrong. Constant-time for unknown emails. */
   async verify(email: string, password: string): Promise<User | null> {
     const found = await this.users.findCredentials(email);

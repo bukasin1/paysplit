@@ -1,12 +1,19 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
-import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { APP_FILTER, APP_GUARD, APP_PIPE } from '@nestjs/core';
 import { AuthenticationModule } from '@nestjs/authentication';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { TerminusModule } from '@nestjs/terminus';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
+import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { ProviderErrorFilter } from './common/provider-error.filter.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
+import { TransactionsModule } from './transactions/transactions.module.js';
+import { BeneficiariesModule } from './beneficiaries/beneficiaries.module.js';
+import { RulesModule } from './rules/rules.module.js';
+import { WalletsModule } from './wallets/wallets.module.js';
 import { CommonModule } from './common/common.module.js';
 import { KycModule } from './kyc/kyc.module.js';
 import { PaymentsModule } from './payments/payments.module.js';
@@ -60,11 +67,18 @@ import { ProvidersModule } from './providers/providers.module.js';
     PaymentsModule,
     KycModule,
     SplitsModule,
+    WalletsModule,
+    BeneficiariesModule,
+    RulesModule,
+    TransactionsModule,
+    NotificationsModule,
+    AdminModule,
   ],
   controllers: [HealthController],
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_FILTER, useClass: ProviderErrorFilter },
   ],
 })
 export class AppModule {}

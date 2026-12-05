@@ -74,7 +74,26 @@ export interface PaymentProvider {
   initiateTransfer(input: TransferInput): Promise<TransferResult>;
   /** Source of truth for uncertain transfers; always checked before a retry. */
   getTransfer(reference: string): Promise<TransferResult>;
+  /**
+   * Sandbox only: a salary-received webhook for the given salary account, signed exactly as the
+   * provider signs it, so test pay-ins run through the real webhook path. Null against a live provider.
+   */
+  simulateSalaryWebhook(input: TestPayinInput): SignedWebhook | null;
   verifyWebhook(rawBody: Buffer, headers: Record<string, string | string[] | undefined>): boolean;
   /** Null for events PaySplit does not handle. */
   parseWebhook(payload: unknown): PaymentEvent | null;
+}
+
+export interface TestPayinInput {
+  accountReference: string;
+  /** Kobo. */
+  amount: number;
+  senderName: string;
+  narration: string;
+}
+
+export interface SignedWebhook {
+  rawBody: Buffer;
+  headers: Record<string, string>;
+  providerReference: string;
 }

@@ -1,8 +1,9 @@
-import { BadRequestException, Controller, Get, Headers, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
+import { Controller, Get, Headers, Param, ParseUUIDPipe, Post, UseGuards } from '@nestjs/common';
 import { CurrentUser } from '@nestjs/authentication';
 import { ApiHeader, ApiTags } from '@nestjs/swagger';
 import { minutes, Throttle } from '@nestjs/throttler';
 import { VerifiedCustomerGuard } from '../auth/guards.js';
+import { idempotencyKey } from '../common/http.js';
 import type { User } from '../users/user.js';
 import { SplitRunsService } from './split-runs.service.js';
 
@@ -26,10 +27,7 @@ export class SplitsController {
   @Throttle({ default: { limit: 10, ttl: minutes(1) } })
   @Post('run')
   run(@CurrentUser() user: User, @Headers('idempotency-key') key?: string) {
-    if (!key || !/^[\w-]{8,100}$/.test(key)) {
-      throw new BadRequestException('Send an Idempotency-Key header (8-100 letters, digits, - or _)');
-    }
-    return this.runs.runNow(user.id, key);
+    return this.runs.runNow(user.id, idempotencyKey(key));
   }
 
   @Get('runs')

@@ -266,11 +266,11 @@ export class SplitRunsService implements OnApplicationBootstrap {
       .limit(50);
   }
 
-  async get(userId: string, runId: string) {
+  async get(userId: string | null, runId: string) {
     const [run] = await this.db
       .select()
       .from(splitRuns)
-      .where(and(eq(splitRuns.id, runId), eq(splitRuns.userId, userId)));
+      .where(and(eq(splitRuns.id, runId), userId ? eq(splitRuns.userId, userId) : undefined));
     if (!run) throw new NotFoundException('Split run not found');
     const items = await this.db
       .select({
