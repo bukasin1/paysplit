@@ -1,1 +1,189 @@
-# paysplit
+# PaySplit
+
+PaySplit routes an incoming salary into savings wallets and bank transfers to other people, based on rules the
+user defines, every pay cycle, with a double-entry record of every kobo that moves.
+
+> Example: salary ₦600,000 with rules _10% → Savings_, _₦100,000 → Mum_, _₦50,000 → Brother_, _₦200,000 → Rent wallet_.
+> When the salary lands, PaySplit sends ₦60,000, ₦100,000, ₦50,000 and ₦200,000, and ₦190,000 stays in the salary account.
+
+- **Live app:** _added after deployment_
+- **API docs (OpenAPI / Swagger UI):** `<api-url>/api/docs`
+- **Demo video:** _added after recording_
+- **Tool choices and why:** [docs/tool-choices.md](docs/tool-choices.md)
+
+This is a sandbox build: Monnify, Dojah and Brevo run in their test environments and no real money moves.
+
+## What it does
+
+**Customer app**
+
+- Sign up, verify email, sign in, reset password (all sessions end on reset).
+- Onboarding: country, phone, employer, monthly salary and payday.
+- KYC: BVN or NIN check plus a selfie liveness check (Dojah). Money features stay locked until KYC is approved; the
+  API enforces this, not just the UI.
+- A dedicated salary account (Monnify reserved account) that the employer pays into.
+- Savings wallets and verified beneficiaries (bank list and account-name lookup come from Monnify; the client cannot
+  set the account name).
+- Split rules: fixed amount or percentage, priority order, pause/resume, edit, delete, with a live allocation preview.
+- Automatic split when a salary is confirmed, plus an idempotent "Run now".
+- Transactions with filters, receipts and CSV statements; in-app and email notifications.
+
+**Admin console** (`/admin/login`, separate sign-in, admin role only)
+
+- Overview, user search, user detail (KYC, salary account, wallets, beneficiaries, rules, pay-ins, runs).
+- **Test salary pay-ins:** builds a signed Monnify-format webhook and sends it through the same webhook handler a real
+  payment uses, so the demo exercises the real pipeline. Test activity is labelled and audited.
+- Split-run inspection, transfer list and reconciliation, append-only audit log.
+
+## Architecture
+
+```
+apps/web        Next.js 16 (App Router) + Tailwind 4 + TanStack Query  -> Vercel
+apps/api        NestJS 12 + Drizzle ORM + pg-boss                      -> Render
+packages/shared Zod schemas, money helpers and types used by both apps
+PostgreSQL 17   Neon in production, Docker locally
+```
+
+The browser only talks to the web app's origin. Next.js rewrites `/api/*` to the API, so the session cookie
+(`__Host-sid`, HttpOnly, Secure, SameSite=Lax) stays first-party and no tokens live in JavaScript.
+
+The API has one NestJS module per feature (`auth`, `kyc`, `wallets`, `beneficiaries`, `rules`, `splits`, `payments`,
+`ledger`, `transactions`, `notifications`, `admin`, ...). Each module is a controller, a service and its schemas.
+
+### Swappable providers
+
+Every external dependency sits behind a small interface in `apps/api/src/providers/`. The split engine, ledger and
+scheduler only see the interface; an environment variable picks the adapter.
+
+| Port              | Interface file        | Adapter today          | Swap example        |
+| ----------------- | --------------------- | ---------------------- | ------------------- |
+| `PaymentProvider` | `payment-provider.ts` | Monnify                | Paystack, Flutterwave |
+| `KycProvider`     | `kyc-provider.ts`     | Dojah                  | Smile ID, Prembly   |
+| `EmailProvider`   | `email-provider.ts`   | Brevo, or `log` in dev | Resend, SES         |
+| `JobQueue`        | `job-queue.ts`        | pg-boss                | BullMQ              |
+
+To swap one, write a class that implements the interface, register it in `providers.module.ts`, and add its name to
+the env enum (for example `JOB_QUEUE=bullmq`). Nothing else changes.
+
+### Money flow
+
+1. Monnify calls `POST /api/webhooks/payments`. The handler checks the HMAC-SHA512 `monnify-signature` over the raw
+   body, stores the event once per provider event key, and acknowledges redeliveries.
+2. The pay-in is recorded once per provider transaction reference and posted to the ledger
+   (salary account +, `external` −). A `split.run` job is queued; a sweep every 5 minutes picks up any pay-in whose job was lost.
+3. The split run is unique per pay-in, so a pay-in can never be split twice. It loads the active rules and plans the
+   allocations (`splits/allocation.ts`, a pure function):
+   - rules run by priority, then creation time, then id;
+   - percentages are taken from the original salary, in basis points, floored to whole kobo with `BigInt`;
+   - a fixed rule that no longer fits is skipped whole and later rules still run;
+   - whatever is left stays in the salary account.
+4. Wallet allocations post a ledger journal immediately. Beneficiary allocations move the money to an
+   `in_transit` ledger account and queue a transfer job that calls Monnify with a deterministic reference.
+5. Transfer webhooks and the reconciler settle the transfer. A failure or reversal posts a refund journal back to the
+   salary account. A timed-out transfer is looked up at the provider before any retry, so it is never sent twice.
+
+### Ledger
+
+- All amounts are integer kobo (`bigint` columns). No floats anywhere in the money path.
+- Every movement is a journal of signed postings that must sum to zero (`ledger/ledger.service.ts`).
+- Balances are derived from postings; there is no mutable balance column to drift.
+- Journals have a unique reference, so retries cannot double-post.
+- Ledger rows, webhook events and audit logs are append-only.
+
+### Security
+
+- Passwords hashed; sign-in for an unknown email still runs a dummy hash check to keep timing constant.
+- Database-backed sessions; password reset and change invalidate every other session.
+- One-time, expiring tokens for email verification and password reset; verification consumes the token on POST, so
+  email link scanners cannot burn it.
+- Rate limits per IP and per account/email on auth endpoints; CSRF protection with a trusted-origin check.
+- Role guards: customer routes need a verified customer, money routes need approved KYC, admin routes need the admin role.
+- Full BVN/NIN numbers are never stored; only a masked value is kept.
+- Provider failures map to HTTP 502 with a safe message; the raw provider response is only logged.
+
+## Running locally
+
+Requirements: Node.js 22+, pnpm 8 (`corepack enable`), Docker.
+
+```bash
+pnpm install
+pnpm db:up                                  # Postgres 17 on localhost:5433
+cp apps/api/.env.example apps/api/.env      # then fill in the provider keys below
+pnpm --filter @paysplit/shared build
+pnpm --filter @paysplit/api db:migrate
+pnpm dev                                    # API on :4000, web on :3000
+```
+
+Open http://localhost:3000. Swagger UI is at http://localhost:4000/api/docs.
+
+Without provider keys the app still starts in development (it warns), sign-up and rules work, and email goes to the
+API log (`EMAIL_PROVIDER=log`). KYC, bank lookup, salary accounts and transfers need sandbox keys.
+
+### Environment variables (API)
+
+| Variable                                   | Required        | Notes                                                              |
+| ------------------------------------------ | --------------- | ------------------------------------------------------------------ |
+| `DATABASE_URL`                             | yes             | Postgres connection string                                         |
+| `APP_URL`                                  | yes             | Public web URL; used in email links and as the CORS/CSRF origin    |
+| `PORT`                                     | no              | Default `4000`                                                     |
+| `MONNIFY_API_KEY`, `MONNIFY_SECRET_KEY`    | yes (prod)      | Monnify sandbox keys; the secret also signs webhooks               |
+| `MONNIFY_CONTRACT_CODE`                    | yes (prod)      | Reserved-account contract                                          |
+| `MONNIFY_WALLET_ACCOUNT_NUMBER`            | yes (prod)      | Disbursement wallet that funds transfers                           |
+| `MONNIFY_BASE_URL`                         | no              | Default `https://sandbox.monnify.com`                              |
+| `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`         | yes (prod)      | Dojah sandbox keys                                                 |
+| `DOJAH_BASE_URL`                           | no              | Default `https://sandbox.dojah.io`                                 |
+| `KYC_STRICT_NAME_MATCH`                    | no              | Default `true`; set `false` in sandbox, where test IDs have fixed names |
+| `EMAIL_PROVIDER`                           | no              | `brevo` or `log` (default)                                         |
+| `BREVO_API_KEY`, `EMAIL_FROM`              | with `brevo`    | `EMAIL_FROM` must be a sender verified in Brevo                    |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`            | no              | Creates or updates the admin account at startup                    |
+
+The web app needs one variable: `API_URL` (default `http://localhost:4000`).
+
+### Sandbox test data
+
+- Dojah: NIN `70123456789`, BVN `22222222222`, OTP `1234`.
+- Monnify: transfer OTP is on by default; ask integration-support@monnify.com to disable it for the sandbox contract,
+  otherwise every automatic transfer waits for an emailed OTP.
+- Point the Monnify webhook URL at `<api-url>/api/webhooks/payments`.
+
+## Tests
+
+```bash
+pnpm test     # all workspaces
+pnpm lint
+pnpm build
+```
+
+The API tests run against a real Postgres engine in memory (PGlite) with the real migrations. They cover:
+
+- allocation rules: the brief's example, percentage basis, flooring, skipping, ordering, large salaries;
+- ledger: balanced journals, idempotent references, rollback inside a transaction;
+- webhooks: signature checks, tamper rejection, redelivery recorded once;
+- split execution end to end: one run per pay-in, wallet credits, transfer success, failure refund, reversal refund,
+  timeout reconciliation before retry, and manual-run idempotency;
+- KYC name matching and run-status rules; shared money parsing and formatting.
+
+## Deployment
+
+- **Database:** create a Neon project and copy its connection string (`?sslmode=require`).
+- **API (Render):** New → Blueprint → this repo. `render.yaml` builds the workspace, runs migrations and starts
+  `node apps/api/dist/main` with `/health` as the health check. Fill in the secret env vars in the dashboard.
+- **Web (Vercel):** import the repo with root directory `apps/web` (settings in `apps/web/vercel.json`) and set
+  `API_URL` to the Render URL. Then set the API's `APP_URL` to the Vercel URL.
+- **Monnify:** set the webhook URL to `<render-url>/api/webhooks/payments`.
+
+## Decisions and trade-offs
+
+- **Next.js over TanStack Start:** mature, server-rendered landing page, free Vercel hosting, and its rewrites give a
+  same-origin API without extra code. NestJS owns the backend, so Start's server functions add nothing here.
+- **Postgres queue (pg-boss) over Redis:** jobs commit in the same database as the money they move and one free
+  database runs everything. The `JobQueue` port keeps BullMQ a drop-in upgrade.
+- **Percentages of the original salary:** a user who says "10%" means 10% of their pay, regardless of rule order.
+- **Skip, don't shrink, a fixed rule that doesn't fit:** paying ₦30,000 of a ₦50,000 rent rule is worse than paying
+  none and leaving the money in the salary account, where the user can see it.
+- **The remainder stays in the salary account** rather than moving to an implicit "rest" wallet.
+- **No external bank or card funding:** salary arrives only via the reserved account. The Figma "Link account" step
+  became salary-account provisioning.
+- **Test pay-ins sign a webhook locally** with the sandbox secret instead of using Monnify's dashboard simulator, so an
+  admin can trigger them from the app. The adapter refuses to do this outside the sandbox URL.
+- **Free-tier limits:** Render's free API sleeps after inactivity, so the first request can take ~30 seconds.
