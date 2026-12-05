@@ -37,8 +37,9 @@ export const transactionsQuery = z.object({
   type: z.enum(TYPES).optional(),
   walletId: z.uuid().optional(),
   beneficiaryId: z.uuid().optional(),
-  from: z.coerce.date().optional(),
-  to: z.coerce.date().optional(),
+  // ISO strings (YYYY-MM-DD or full timestamp) so the query stays representable in OpenAPI.
+  from: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
+  to: z.union([z.iso.datetime({ offset: true }), z.iso.date()]).optional(),
   cursor: z.string().max(200).optional(),
   limit: z.coerce.number().int().min(1).max(100).default(30),
 });
@@ -97,8 +98,8 @@ export class TransactionsService {
     return [
       // A settlement only changes the status of its transfer_out row, so it's hidden unless asked for.
       query.type ? eq(t.type, query.type) : ne(t.type, 'transfer_settled'),
-      query.from ? gte(t.createdAt, query.from) : undefined,
-      query.to ? lte(t.createdAt, query.to) : undefined,
+      query.from ? gte(t.createdAt, new Date(query.from)) : undefined,
+      query.to ? lte(t.createdAt, new Date(query.to)) : undefined,
       query.beneficiaryId ? eq(transfers.beneficiaryId, query.beneficiaryId) : undefined,
       query.walletId
         ? sql`exists (select 1 from ${ledgerEntries} join ${ledgerAccounts} on ${ledgerAccounts.id} = ${ledgerEntries.accountId}
