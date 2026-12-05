@@ -40,18 +40,21 @@ importers:
       '@nestjs/throttler':
         specifier: ^6.8.0
         version: 6.8.0(@nestjs/common@12.6.3)(@nestjs/core@12.6.3)(reflect-metadata@0.2.2)
+      '@opentelemetry/api':
+        specifier: ^1.10.0
+        version: 1.10.0
       '@paysplit/shared':
         specifier: workspace:^
         version: link:../../packages/shared
       drizzle-orm:
         specifier: 1.0.0-rc.6
-        version: 1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+        version: 1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       pg:
         specifier: ^8.23.1
         version: 8.23.1
       pg-boss:
         specifier: ^12.41.0
-        version: 12.41.0
+        version: 12.41.0(@opentelemetry/api@1.10.0)
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -118,7 +121,7 @@ importers:
         version: 8.4.1(@types/node@24.19.4)
       vitest:
         specifier: ^4.1.2
-        version: 4.1.12(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1)
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1)
 
   apps/web:
     dependencies:
@@ -189,7 +192,7 @@ importers:
         version: 6.0.3
       vitest:
         specifier: ^4.1.2
-        version: 4.1.12(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1)
+        version: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1)
 
 packages:
 
@@ -1342,7 +1345,7 @@ packages:
     dependencies:
       '@nestjs/common': 12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@nestjs/core': 12.6.3(@nestjs/common@12.6.3)(@nestjs/platform-express@12.6.3)(reflect-metadata@0.2.2)(rxjs@7.8.2)
-      drizzle-orm: 1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
       reflect-metadata: 0.2.2
     dev: false
 
@@ -1765,6 +1768,10 @@ packages:
     resolution: {integrity: sha512-nn5ozdjYQpUCZlWGuxcJY/KpxkWQs4DcbMCmKojjyrYDEAGy4Ce19NN4v5MduafTwJlbKc99UA8YhSVqq9yPZA==}
     engines: {node: '>=12.4.0'}
     dev: true
+
+  /@opentelemetry/api@1.10.0:
+    resolution: {integrity: sha512-lMkyes8iHrG+mk6WH7X70MdCLI2RS0FwNBY1PyQ8UemaijE2m5mv5A0Niy3HtbYTFrgkUEQjFMXmSAk2hQDuPQ==}
+    engines: {node: '>=8.0.0'}
 
   /@oxc-project/types@0.160.0:
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -2824,7 +2831,7 @@ packages:
       obug: 2.2.1
       std-env: 4.3.0
       tinyrainbow: 3.2.0
-      vitest: 4.1.12(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1)
+      vitest: 4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1)
     dev: true
 
   /@vitest/expect@4.1.12:
@@ -3588,10 +3595,10 @@ packages:
       oxc-parser:
         optional: true
     dependencies:
-      drizzle-orm: 1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
+      drizzle-orm: 1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7)
     dev: true
 
-  /drizzle-orm@1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7):
+  /drizzle-orm@1.0.0-rc.6(@electric-sql/pglite@0.6.1)(@opentelemetry/api@1.10.0)(@types/pg@8.23.1)(pg@8.23.1)(zod@4.6.7):
     resolution: {integrity: sha512-z/2UDIuD/IbA862MbficiLc0BZodaWoXqSrv3Opdi1k0lx5oK4iX+rayJ1RwHbwFvvDGJpVP2mTYwxefar1xEg==}
     engines: {node: ^20.19.0 || >=22.12.0}
     peerDependencies:
@@ -3742,6 +3749,7 @@ packages:
         optional: true
     dependencies:
       '@electric-sql/pglite': 0.6.1
+      '@opentelemetry/api': 1.10.0
       '@types/pg': 8.23.1
       pg: 8.23.1
       zod: 4.6.7
@@ -5890,13 +5898,14 @@ packages:
     resolution: {integrity: sha512-WUjGcAqP1gQacoQe+OBJsFA7Ld4DyXuUIjZ5cc75cLHvJ7dtNsTugphxIADwspS+AraAUePCKrSVtPLFj/F88w==}
     dev: true
 
-  /pg-boss@12.41.0:
+  /pg-boss@12.41.0(@opentelemetry/api@1.10.0):
     resolution: {integrity: sha512-ZYkxHbBmgMOD7WnTtkJFAQmHJa9B8DPy2zJdLCiiXH1Q0Cw+EdbQcosMzg8ElI+Y4+PAiOFaRvn+6A7YpDD4Cg==}
     engines: {node: '>=22.12.0'}
     hasBin: true
     peerDependencies:
       '@opentelemetry/api': ^1.9.0
     dependencies:
+      '@opentelemetry/api': 1.10.0
       cron-parser: 5.10.7
       pg: 8.23.1
       rrule-temporal: 2.3.1
@@ -7080,7 +7089,7 @@ packages:
       napi-windows-process-start-time: 0.1.0
     dev: true
 
-  /vitest@4.1.12(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1):
+  /vitest@4.1.12(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(@vitest/coverage-v8@4.1.12)(vite@8.4.1):
     resolution: {integrity: sha512-5eWdz2yb3ajxWF3C8C4TjkXl7FGm3n2E/VlazALrQHzK7nYMSGFnCZto0bbPNl77AwkOZVLk0YnBAejUu0NiWA==}
     engines: {node: ^20.0.0 || ^22.0.0 || >=24.0.0}
     hasBin: true
@@ -7121,6 +7130,7 @@ packages:
       jsdom:
         optional: true
     dependencies:
+      '@opentelemetry/api': 1.10.0
       '@types/node': 24.19.4
       '@vitest/coverage-v8': 4.1.12(vitest@4.1.12)
       '@vitest/expect': 4.1.12

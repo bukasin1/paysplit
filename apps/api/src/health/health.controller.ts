@@ -1,9 +1,11 @@
+import { Public } from '@nestjs/authentication';
 import { Controller, Get } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
 import { HealthCheck, HealthCheckService, HealthIndicatorService } from '@nestjs/terminus';
 import { sql } from 'drizzle-orm';
 import type { Database } from '../database/database.js';
 
+@Public()
 @Controller()
 export class HealthController {
   constructor(

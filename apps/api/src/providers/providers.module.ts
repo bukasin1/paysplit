@@ -1,4 +1,4 @@
-import { Global, Inject, Module, type OnApplicationShutdown } from '@nestjs/common';
+import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { DojahKycProvider } from './dojah.kyc-provider.js';
@@ -15,11 +15,14 @@ import { PgBossJobQueue } from './pg-boss.job-queue.js';
 
 type Config = ConfigService<Env, true>;
 
+/** Missing keys stop a production start; in development the adapter loads and fails when called. */
 function required(config: Config, ...keys: (keyof Env)[]): string[] {
   return keys.map((key) => {
     const value = config.get(key, { infer: true });
-    if (!value) throw new Error(`Missing required environment variable ${key}`);
-    return String(value);
+    if (value) return String(value);
+    if (config.get('NODE_ENV') === 'production') throw new Error(`Missing required environment variable ${key}`);
+    new Logger('ProvidersModule').warn(`${key} is not set; calls to that provider will fail`);
+    return '';
   });
 }
 

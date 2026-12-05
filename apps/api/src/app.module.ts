@@ -1,12 +1,16 @@
 import { Module, StandardSchemaValidationPipe } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD, APP_PIPE } from '@nestjs/core';
+import { AuthenticationModule } from '@nestjs/authentication';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { TerminusModule } from '@nestjs/terminus';
-import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { drizzle } from 'drizzle-orm/node-postgres';
-import { envSchema } from './config/env.js';
+import { AuthModule } from './auth/auth.module.js';
+import { accountEmail } from './auth/auth.schemas.js';
+import { type Env, envSchema } from './config/env.js';
 import { HealthController } from './health/health.controller.js';
+import { ProvidersModule } from './providers/providers.module.js';
 
 @Module({
   imports: [
@@ -14,8 +18,31 @@ import { HealthController } from './health/health.controller.js';
     DrizzleModule.forRootAsync({
       useFactory: () => ({ drizzle, connection: process.env.DATABASE_URL! }),
     }),
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    ThrottlerModule.forRoot([
+      { name: 'default', ttl: minutes(1), limit: 120 },
+      // Per email + IP wherever the body names an account (sign-in, password reset).
+      {
+        name: 'account',
+        ttl: minutes(15),
+        limit: 5,
+        skipIf: (context) => !accountEmail(context.switchToHttp().getRequest()),
+        getTracker: (req) => `${accountEmail(req)}|${normalizeIp(req.ip)}`,
+      },
+    ]),
+    AuthenticationModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService<Env, true>) => {
+        const appUrl = config.get('APP_URL', { infer: true });
+        return {
+          session: { absoluteTtl: '7d', idleTtl: '1d', trustedOrigins: [appUrl] },
+          emailVerification: { url: `${appUrl}/verify-email`, ttl: '24h' },
+          passwordReset: { url: `${appUrl}/reset-password` },
+        };
+      },
+    }),
     TerminusModule,
+    ProvidersModule,
+    AuthModule,
   ],
   controllers: [HealthController],
   providers: [
