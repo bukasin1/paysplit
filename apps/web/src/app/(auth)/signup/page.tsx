@@ -2,13 +2,23 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AuthHeading, PasswordInput } from '@/components/auth-form';
+import {
+  AuthActions,
+  AuthBody,
+  AuthFooter,
+  AuthHeader,
+  AuthLink,
+  AuthModal,
+  PasswordInput,
+  tallButton,
+  tallField,
+  useRedirectIfSignedIn,
+} from '@/components/auth-form';
 import { Button, Field, FormError, Input } from '@/components/ui';
-import { api } from '@/lib/api';
+import { api, ApiError } from '@/lib/api';
 import type { Me } from '@/lib/types';
 
 const schema = z
@@ -17,11 +27,12 @@ const schema = z
     lastName: z.string().trim().min(1, 'Enter your last name').max(60),
     email: z.email('Enter a valid email'),
     password: z.string().min(8, 'Use at least 8 characters').max(128),
-    confirmPassword: z.string(),
+    confirmPassword: z.string().min(1, 'Confirm your password'),
   })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
 
 export default function SignupPage() {
+  useRedirectIfSignedIn();
   const router = useRouter();
   const client = useQueryClient();
   const form = useForm({ resolver: zodResolver(schema) });
@@ -33,39 +44,88 @@ export default function SignupPage() {
     },
   });
   const { errors } = form.formState;
+  const emailTaken = signUp.error instanceof ApiError && signUp.error.status === 409;
 
   return (
-    <>
-      <AuthHeading title="Create your account" body="It takes about two minutes to start splitting your salary." />
-      <form onSubmit={form.handleSubmit((v) => signUp.mutate(v))} className="space-y-5" noValidate>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label="First name" error={errors.firstName?.message}>
-            {(id) => <Input id={id} autoComplete="given-name" {...form.register('firstName')} />}
+    <AuthModal>
+      <form onSubmit={form.handleSubmit((v) => signUp.mutate(v))} noValidate>
+        <AuthHeader title="Create an account" body="Enter your details to create your account" />
+        <AuthBody>
+          <div className="grid gap-4 sm:grid-cols-2">
+            <Field label="First Name" error={errors.firstName?.message}>
+              {(id) => (
+                <Input
+                  id={id}
+                  autoComplete="given-name"
+                  placeholder="Enter first name"
+                  className={tallField}
+                  {...form.register('firstName')}
+                />
+              )}
+            </Field>
+            <Field label="Last Name" error={errors.lastName?.message}>
+              {(id) => (
+                <Input
+                  id={id}
+                  autoComplete="family-name"
+                  placeholder="Enter last name"
+                  className={tallField}
+                  {...form.register('lastName')}
+                />
+              )}
+            </Field>
+          </div>
+          <Field label="Email" error={errors.email?.message}>
+            {(id) => (
+              <Input
+                id={id}
+                type="email"
+                autoComplete="email"
+                placeholder="Enter your email"
+                className={tallField}
+                {...form.register('email')}
+              />
+            )}
           </Field>
-          <Field label="Last name" error={errors.lastName?.message}>
-            {(id) => <Input id={id} autoComplete="family-name" {...form.register('lastName')} />}
+          <Field label="Password" error={errors.password?.message} hint="At least 8 characters.">
+            {(id) => (
+              <PasswordInput
+                id={id}
+                autoComplete="new-password"
+                placeholder="Create a password"
+                className={tallField}
+                {...form.register('password')}
+              />
+            )}
           </Field>
-        </div>
-        <Field label="Email address" error={errors.email?.message}>
-          {(id) => <Input id={id} type="email" autoComplete="email" placeholder="you@example.com" {...form.register('email')} />}
-        </Field>
-        <Field label="Password" error={errors.password?.message} hint="At least 8 characters.">
-          {(id) => <PasswordInput id={id} autoComplete="new-password" {...form.register('password')} />}
-        </Field>
-        <Field label="Confirm password" error={errors.confirmPassword?.message}>
-          {(id) => <PasswordInput id={id} autoComplete="new-password" {...form.register('confirmPassword')} />}
-        </Field>
-        <FormError error={signUp.error} />
-        <Button type="submit" className="w-full" loading={signUp.isPending}>
-          Create account
-        </Button>
+          <Field label="Confirm Password" error={errors.confirmPassword?.message}>
+            {(id) => (
+              <PasswordInput
+                id={id}
+                autoComplete="new-password"
+                placeholder="Re-enter your password"
+                className={tallField}
+                {...form.register('confirmPassword')}
+              />
+            )}
+          </Field>
+          <FormError error={signUp.error} />
+          {emailTaken && (
+            <p className="text-sm text-[#475466]">
+              Is this you? <AuthLink href="/login">Log in instead</AuthLink> or{' '}
+              <AuthLink href="/forgot-password">reset your password</AuthLink>.
+            </p>
+          )}
+        </AuthBody>
+        <AuthActions>
+          <Button type="submit" className={tallButton} loading={signUp.isPending}>
+            {signUp.isPending ? 'Creating your account…' : 'Confirm'}
+          </Button>
+          <AuthFooter>
+            Already have an account? <AuthLink href="/login">Sign in</AuthLink>
+          </AuthFooter>
+        </AuthActions>
       </form>
-      <p className="mt-8 text-center text-sm text-gray-500">
-        Already have an account?{' '}
-        <Link href="/login" className="font-medium text-brand-500 hover:underline">
-          Log in
-        </Link>
-      </p>
-    </>
+    </AuthModal>
   );
 }

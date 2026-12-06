@@ -2,18 +2,30 @@
 
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
-import { CheckCircle2 } from 'lucide-react';
-import Link from 'next/link';
+import { CheckCircle2, LinkIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
 import { Suspense } from 'react';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AuthHeading, PasswordInput } from '@/components/auth-form';
+import {
+  AuthActions,
+  AuthBody,
+  AuthFooter,
+  AuthHeader,
+  AuthLink,
+  AuthModal,
+  PasswordInput,
+  tallButton,
+  tallField,
+} from '@/components/auth-form';
 import { Button, ButtonLink, Field, FormError, Loading } from '@/components/ui';
 import { api } from '@/lib/api';
 
 const schema = z
-  .object({ password: z.string().min(8, 'Use at least 8 characters').max(128), confirmPassword: z.string() })
+  .object({
+    password: z.string().min(8, 'Use at least 8 characters').max(128),
+    confirmPassword: z.string().min(1, 'Confirm your new password'),
+  })
   .refine((v) => v.password === v.confirmPassword, { path: ['confirmPassword'], message: 'Passwords do not match' });
 
 function ResetPasswordForm() {
@@ -26,56 +38,88 @@ function ResetPasswordForm() {
 
   if (!token) {
     return (
-      <>
-        <AuthHeading title="Link is incomplete" body="Open the reset link from your email again, or request a new one." />
-        <ButtonLink href="/forgot-password" className="w-full">
-          Request a new link
-        </ButtonLink>
-      </>
+      <AuthModal>
+        <AuthHeader
+          icon={<LinkIcon className="size-12 text-warning" />}
+          title="This link is incomplete"
+          body="Open the reset link from your email again, or request a new one."
+        />
+        <AuthActions className="mt-3">
+          <ButtonLink href="/forgot-password" className={tallButton}>
+            Request a new link
+          </ButtonLink>
+        </AuthActions>
+      </AuthModal>
     );
   }
 
   if (reset.isSuccess) {
     return (
-      <div className="text-center">
-        <CheckCircle2 className="mx-auto mb-4 size-10 text-success" />
-        <AuthHeading title="Password updated" body="For your security, we've signed you out of every device." />
-        <ButtonLink href="/login" className="w-full">
-          Log in
-        </ButtonLink>
-      </div>
+      <AuthModal>
+        <AuthHeader
+          icon={<CheckCircle2 className="size-12 text-success" />}
+          title="Password updated"
+          body="For your security, we've signed you out of every device. Log in with your new password."
+        />
+        <AuthActions className="mt-3">
+          <ButtonLink href="/login" className={tallButton}>
+            Log in
+          </ButtonLink>
+        </AuthActions>
+      </AuthModal>
     );
   }
 
   return (
-    <>
-      <AuthHeading title="Choose a new password" />
-      <form onSubmit={form.handleSubmit((v) => reset.mutate(v))} className="space-y-5" noValidate>
-        <Field label="New password" error={errors.password?.message}>
-          {(id) => <PasswordInput id={id} autoComplete="new-password" {...form.register('password')} />}
-        </Field>
-        <Field label="Confirm new password" error={errors.confirmPassword?.message}>
-          {(id) => <PasswordInput id={id} autoComplete="new-password" {...form.register('confirmPassword')} />}
-        </Field>
-        <FormError error={reset.error} />
-        <Button type="submit" className="w-full" loading={reset.isPending}>
-          Reset password
-        </Button>
-        {reset.isError && (
-          <p className="text-center text-sm">
-            <Link href="/forgot-password" className="text-brand-500 hover:underline">
-              Request a new link
-            </Link>
-          </p>
-        )}
+    <AuthModal>
+      <form onSubmit={form.handleSubmit((v) => reset.mutate(v))} noValidate>
+        <AuthHeader title="Choose a new password" body="Use at least 8 characters you haven't used here before" />
+        <AuthBody>
+          <Field label="New Password" error={errors.password?.message}>
+            {(id) => (
+              <PasswordInput id={id} autoComplete="new-password" className={tallField} {...form.register('password')} />
+            )}
+          </Field>
+          <Field label="Confirm New Password" error={errors.confirmPassword?.message}>
+            {(id) => (
+              <PasswordInput
+                id={id}
+                autoComplete="new-password"
+                className={tallField}
+                {...form.register('confirmPassword')}
+              />
+            )}
+          </Field>
+          <FormError error={reset.error} />
+        </AuthBody>
+        <AuthActions>
+          <Button type="submit" className={tallButton} loading={reset.isPending}>
+            Reset password
+          </Button>
+          <AuthFooter>
+            {reset.isError ? (
+              <>
+                Link expired? <AuthLink href="/forgot-password">Request a new one</AuthLink>
+              </>
+            ) : (
+              <AuthLink href="/login">Back to log in</AuthLink>
+            )}
+          </AuthFooter>
+        </AuthActions>
       </form>
-    </>
+    </AuthModal>
   );
 }
 
 export default function ResetPasswordPage() {
   return (
-    <Suspense fallback={<Loading />}>
+    <Suspense
+      fallback={
+        <AuthModal>
+          <Loading />
+        </AuthModal>
+      }
+    >
       <ResetPasswordForm />
     </Suspense>
   );

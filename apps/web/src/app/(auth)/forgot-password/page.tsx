@@ -3,10 +3,18 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { MailCheck } from 'lucide-react';
-import Link from 'next/link';
 import { useForm } from 'react-hook-form';
 import { z } from 'zod';
-import { AuthHeading } from '@/components/auth-form';
+import {
+  AuthActions,
+  AuthBody,
+  AuthFooter,
+  AuthHeader,
+  AuthLink,
+  AuthModal,
+  tallButton,
+  tallField,
+} from '@/components/auth-form';
 import { Button, Field, FormError, Input } from '@/components/ui';
 import { api } from '@/lib/api';
 
@@ -20,36 +28,62 @@ export default function ForgotPasswordPage() {
 
   if (request.isSuccess) {
     return (
-      <div className="text-center">
-        <MailCheck className="mx-auto mb-4 size-10 text-brand-500" />
-        <AuthHeading
+      <AuthModal>
+        <AuthHeader
+          icon={<MailCheck className="size-12 text-brand-500" />}
           title="Check your inbox"
-          body={`If an account exists for ${form.getValues('email')}, we've sent a link to reset your password.`}
+          body={
+            <>
+              If an account exists for <span className="font-medium text-gray-900">{form.getValues('email')}</span>,
+              we&apos;ve sent a link to reset your password. It may take a minute to arrive.
+            </>
+          }
         />
-        <Link href="/login" className="text-sm font-medium text-brand-500 hover:underline">
-          Back to log in
-        </Link>
-      </div>
+        <AuthActions className="mt-3">
+          <Button
+            variant="outline"
+            className={tallButton}
+            loading={request.isPending}
+            onClick={() => request.mutate(form.getValues())}
+          >
+            Send it again
+          </Button>
+          <AuthFooter>
+            Remembered it? <AuthLink href="/login">Back to log in</AuthLink>
+          </AuthFooter>
+        </AuthActions>
+      </AuthModal>
     );
   }
 
   return (
-    <>
-      <AuthHeading title="Forgot your password?" body="Enter your email and we'll send you a reset link." />
-      <form onSubmit={form.handleSubmit((v) => request.mutate(v))} className="space-y-5" noValidate>
-        <Field label="Email address" error={form.formState.errors.email?.message}>
-          {(id) => <Input id={id} type="email" autoComplete="email" {...form.register('email')} />}
-        </Field>
-        <FormError error={request.error} />
-        <Button type="submit" className="w-full" loading={request.isPending}>
-          Send reset link
-        </Button>
+    <AuthModal>
+      <form onSubmit={form.handleSubmit((v) => request.mutate(v))} noValidate>
+        <AuthHeader title="Forgot your password?" body="Enter your email and we'll send you a link to reset it" />
+        <AuthBody>
+          <Field label="Email" error={form.formState.errors.email?.message}>
+            {(id) => (
+              <Input
+                id={id}
+                type="email"
+                autoComplete="email"
+                placeholder="Enter your email"
+                className={tallField}
+                {...form.register('email')}
+              />
+            )}
+          </Field>
+          <FormError error={request.error} />
+        </AuthBody>
+        <AuthActions>
+          <Button type="submit" className={tallButton} loading={request.isPending}>
+            Send reset link
+          </Button>
+          <AuthFooter>
+            Remembered it? <AuthLink href="/login">Back to log in</AuthLink>
+          </AuthFooter>
+        </AuthActions>
       </form>
-      <p className="mt-8 text-center text-sm">
-        <Link href="/login" className="text-brand-500 hover:underline">
-          Back to log in
-        </Link>
-      </p>
-    </>
+    </AuthModal>
   );
 }

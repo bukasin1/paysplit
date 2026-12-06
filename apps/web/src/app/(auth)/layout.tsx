@@ -1,28 +1,14 @@
-import { Logo } from '@/components/logo';
+import Image from 'next/image';
 
+/** Figma shows every auth step as a modal over the dimmed, blurred landing page. */
 export default function AuthLayout({ children }: LayoutProps<'/'>) {
   return (
-    <div className="grid min-h-screen lg:grid-cols-2">
-      <div className="hero-glow hidden flex-col justify-between p-10 text-white lg:flex">
-        <Logo dark />
-        <div>
-          <h2 className="text-4xl leading-tight font-light">
-            Your salary,
-            <br />
-            <span className="text-brand-400">split with intention.</span>
-          </h2>
-          <p className="mt-4 max-w-sm text-gray-300">
-            Savings and the people you support are taken care of the moment you get paid.
-          </p>
-        </div>
-        <p className="text-xs text-gray-500">Sandbox demo — no real money moves.</p>
+    <div className="relative min-h-screen bg-[#05080c]">
+      <div aria-hidden className="fixed inset-0">
+        <Image src="/auth-backdrop.jpg" alt="" fill priority sizes="100vw" className="object-cover object-top" />
+        <div className="absolute inset-0 bg-black/40 backdrop-blur-md" />
       </div>
-      <div className="flex flex-col items-center justify-center px-6 py-12">
-        <div className="mb-10 lg:hidden">
-          <Logo />
-        </div>
-        <div className="w-full max-w-md">{children}</div>
-      </div>
+      <main className="relative flex min-h-screen items-center justify-center px-4 py-10">{children}</main>
     </div>
   );
 }
