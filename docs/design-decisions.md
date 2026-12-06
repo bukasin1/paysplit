@@ -79,3 +79,15 @@ same spacing.
 | Export Statement CSV | Button | Opens a date-range picker (this month by default), then downloads the CSV | The PRD asks for statements by date range. |
 | Row checkboxes | Shown | Not shown | No bulk action exists for transactions. |
 | Wallet and recipient filters | Not shown | Not on this page; each wallet and beneficiary page lists its own history | Keeps the page matching Figma without losing per-destination history. |
+
+## Profile & Setting
+
+| Part | Figma | Build | Why |
+|---|---|---|---|
+| Profile photo | Photo with "Change profile photo" | Initials avatar, no upload | The PRD has no profile photos; storing images would add file storage for no product gain. |
+| "Tier 2" | Account tier under the name | Identity status ("Identity verified") | PaySplit has one tier; the KYC status is what the user needs to know. |
+| Notifications | Push / SMS / Email tabs with several toggles each | One switch each for in-app and email notifications | The API stores those two channels (`PUT /me/preferences`); there is no push or SMS sender. |
+| Password "Last updated" | Date under Password | "Changing it signs you out on your other devices." | No password-change date is stored; the sign-out note tells users what to expect. |
+| Change password | Button | Button opens a form with current, new and confirm password | The PRD requires the current password to change it. |
+| Saving | Not shown | "Save changes" appears in a section's title row once something in it changes | Each section saves on its own, so a failed save only affects that section. |
+| Phone country code | Dropdown | Fixed to the country picked at onboarding | The country decides the KYC region, so it isn't changed here. |

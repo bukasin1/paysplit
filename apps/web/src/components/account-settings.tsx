@@ -1,139 +1,331 @@
-'use client';
+"use client";
 
-/** Settings sections shared by the customer and admin settings pages. */
+/** Settings sections shared by the customer and admin settings pages (Figma "Profile & Setting"). */
 
-import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { ShieldCheck } from 'lucide-react';
-import { useState } from 'react';
-import { api } from '@/lib/api';
-import { formatDate } from '@/lib/format';
-import type { KycStatus } from '@/lib/types';
-import { PasswordInput } from './auth-form';
-import { toast } from './toast';
-import { Button, Card, Field, FormError, Input, StatusBadge } from './ui';
+import { clsx } from "clsx";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { api } from "@/lib/api";
+import { COUNTRIES } from "@/lib/countries";
+import { PasswordInput } from "./auth-form";
+import { toast } from "./toast";
+import { Button, Field, FormError, Input, Modal } from "./ui";
 
-export function Section({ title, body, children }: { title: string; body?: string; children: React.ReactNode }) {
+/** Grey tray with a title row and a white inner card. */
+export function Section({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
   return (
-    <Card className="p-6">
-      <h2 className="font-semibold text-gray-900">{title}</h2>
-      {body && <p className="mt-1 text-sm text-gray-500">{body}</p>}
-      <div className="mt-5">{children}</div>
-    </Card>
+    <section className="flex flex-col gap-2 rounded-3xl border border-[#e4e4e4] bg-[#f9f9f9] p-2">
+      <div className="flex min-h-10 items-center justify-between gap-3 px-2 pt-1 sm:px-3">
+        <h2 className="text-lg text-[#171918]">{title}</h2>
+        {action}
+      </div>
+      <div className="rounded-[20px] border border-[#e4e4e4] bg-white p-4">
+        {children}
+      </div>
+    </section>
   );
 }
 
 export function useSaved() {
   const client = useQueryClient();
   return () => {
-    client.invalidateQueries({ queryKey: ['profile'] });
-    client.invalidateQueries({ queryKey: ['me'] });
-    toast('Changes saved');
+    client.invalidateQueries({ queryKey: ["profile"] });
+    client.invalidateQueries({ queryKey: ["me"] });
+    toast("Changes saved");
   };
+}
+
+export function SaveButton({
+  dirty,
+  valid,
+  loading,
+  onClick,
+}: {
+  dirty: boolean;
+  valid: boolean;
+  loading: boolean;
+  onClick: () => void;
+}) {
+  if (!dirty && !loading) return null;
+  return (
+    <Button size="sm" loading={loading} disabled={!valid} onClick={onClick}>
+      Save changes
+    </Button>
+  );
 }
 
 export function PersonalDetails({
   user,
+  country,
 }: {
-  user: { firstName: string; lastName: string; email: string; phone?: string | null };
+  user: {
+    firstName: string;
+    lastName: string;
+    email: string;
+    phone?: string | null;
+  };
+  /** Shows the country's dialling code in front of the phone number. */
+  country?: string | null;
 }) {
   const saved = useSaved();
+  const dial = COUNTRIES.find((c) => c.code === country)?.dial;
+  const local = (p?: string | null) =>
+    p && dial && p.startsWith(dial) ? p.slice(dial.length) : (p ?? "");
   const [firstName, setFirstName] = useState(user.firstName);
   const [lastName, setLastName] = useState(user.lastName);
-  const [phone, setPhone] = useState(user.phone ?? '');
+  const [phone, setPhone] = useState(local(user.phone));
+  const fullPhone = phone ? `${dial ?? ""}${phone.replace(/\s/g, "")}` : "";
+  const phoneError =
+    phone && !/^\+?\d{7,15}$/.test(fullPhone)
+      ? "Enter a valid phone number"
+      : undefined;
+  const dirty =
+    firstName.trim() !== user.firstName ||
+    lastName.trim() !== user.lastName ||
+    fullPhone !== (user.phone ?? "");
   const save = useMutation({
     mutationFn: () =>
-      api('/auth/account', { method: 'PATCH', body: { firstName, lastName, ...(phone ? { phone } : {}) } }),
+      api("/auth/account", {
+        method: "PATCH",
+        body: {
+          firstName: firstName.trim(),
+          lastName: lastName.trim(),
+          ...(fullPhone ? { phone: fullPhone } : {}),
+        },
+      }),
     onSuccess: saved,
   });
   return (
-    <Section title="Personal details">
-      <div className="space-y-4">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field label="First name">
-            {(id) => <Input id={id} value={firstName} onChange={(e) => setFirstName(e.target.value)} />}
-          </Field>
-          <Field label="Last name">
-            {(id) => <Input id={id} value={lastName} onChange={(e) => setLastName(e.target.value)} />}
-          </Field>
-        </div>
-        <Field label="Email" hint="Contact support to change your email.">
+    <Section
+      title="Personal details"
+      action={
+        <SaveButton
+          dirty={dirty}
+          valid={!!firstName.trim() && !!lastName.trim() && !phoneError}
+          loading={save.isPending}
+          onClick={() => save.mutate()}
+        />
+      }
+    >
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field
+          label="First name"
+          error={firstName.trim() ? undefined : "Enter your first name"}
+        >
+          {(id) => (
+            <Input
+              id={id}
+              autoComplete="given-name"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label="Last name"
+          error={lastName.trim() ? undefined : "Enter your last name"}
+        >
+          {(id) => (
+            <Input
+              id={id}
+              autoComplete="family-name"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          )}
+        </Field>
+        <Field
+          label="Email address"
+          hint="Contact support to change your email."
+        >
           {(id) => <Input id={id} value={user.email} disabled />}
         </Field>
-        <Field label="Phone">
-          {(id) => <Input id={id} type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} />}
+        <Field label="Phone number" error={phoneError}>
+          {(id) => (
+            <div className="flex">
+              {dial && (
+                <span className="flex h-11 items-center rounded-l-xl border border-r-0 border-gray-300 bg-gray-50 px-3 text-sm text-gray-700">
+                  {dial}
+                </span>
+              )}
+              <Input
+                id={id}
+                type="tel"
+                inputMode="tel"
+                autoComplete="tel-national"
+                className={clsx(dial && "rounded-l-none")}
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+              />
+            </div>
+          )}
         </Field>
-        <FormError error={save.error} />
-        <Button loading={save.isPending} disabled={!firstName.trim() || !lastName.trim()} onClick={() => save.mutate()}>
-          Save
-        </Button>
       </div>
+      {save.error && (
+        <div className="mt-4">
+          <FormError error={save.error} />
+        </div>
+      )}
     </Section>
   );
 }
 
-export function Security({ kyc }: { kyc?: { status: KycStatus; since: string } }) {
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [password, setPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
+export function Toggle({
+  label,
+  checked,
+  disabled,
+  onChange,
+}: {
+  label: string;
+  checked: boolean;
+  disabled?: boolean;
+  onChange: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      role="switch"
+      aria-checked={checked}
+      aria-label={label}
+      disabled={disabled}
+      onClick={onChange}
+      className={clsx(
+        "relative h-6 w-10 shrink-0 rounded-full transition-colors disabled:opacity-60",
+        checked ? "bg-brand-500" : "bg-[#e4e4e4]",
+      )}
+    >
+      <span
+        className={clsx(
+          "absolute top-0.5 size-5 rounded-full bg-white shadow transition-[left]",
+          checked ? "left-[18px]" : "left-0.5",
+        )}
+      />
+    </button>
+  );
+}
+
+export function Security() {
+  const [open, setOpen] = useState(false);
+  return (
+    <Section title="Security">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <p className="text-[#171918]">Password</p>
+          <p className="mt-1 text-sm text-[#555653]">
+            Changing it signs you out on your other devices.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => setOpen(true)}
+          className="h-10 rounded-xl border border-brand-500 px-4 text-sm text-brand-500 hover:bg-brand-50"
+        >
+          Change password
+        </button>
+      </div>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Change password"
+        description="Use at least 8 characters."
+      >
+        <ChangePassword onDone={() => setOpen(false)} />
+      </Modal>
+    </Section>
+  );
+}
+
+function ChangePassword({ onDone }: { onDone: () => void }) {
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const change = useMutation({
-    mutationFn: () => api('/auth/password/change', { body: { currentPassword, password, confirmPassword } }),
+    mutationFn: () =>
+      api("/auth/password/change", {
+        body: { currentPassword, password, confirmPassword },
+      }),
     onSuccess: () => {
-      toast('Password changed. Other devices were signed out.');
-      setCurrentPassword('');
-      setPassword('');
-      setConfirmPassword('');
+      toast("Password changed. Your other devices were signed out.");
+      onDone();
     },
   });
   return (
-    <Section title="Security">
-      {kyc && (
-        <div className="mb-5 flex items-center gap-3 rounded-xl bg-gray-50 p-4 text-sm">
-          <ShieldCheck className="size-5 text-success" />
-          <div className="flex-1">
-            <p className="font-medium text-gray-900">Identity verification</p>
-            <p className="text-xs text-gray-500">Member since {formatDate(kyc.since)}</p>
-          </div>
-          <StatusBadge status={kyc.status} />
-        </div>
-      )}
-      <div className="space-y-4">
-        <Field label="Current password">
-          {(id) => (
-            <PasswordInput
-              id={id}
-              autoComplete="current-password"
-              value={currentPassword}
-              onChange={(e) => setCurrentPassword(e.target.value)}
-            />
-          )}
-        </Field>
-        <Field label="New password" error={password && password.length < 8 ? 'Use at least 8 characters' : undefined}>
-          {(id) => (
-            <PasswordInput id={id} autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} />
-          )}
-        </Field>
-        <Field
-          label="Confirm new password"
-          error={confirmPassword && confirmPassword !== password ? 'Passwords do not match' : undefined}
-        >
-          {(id) => (
-            <PasswordInput
-              id={id}
-              autoComplete="new-password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-            />
-          )}
-        </Field>
-        <FormError error={change.error} />
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        change.mutate();
+      }}
+    >
+      <Field label="Current password">
+        {(id) => (
+          <PasswordInput
+            id={id}
+            autoComplete="current-password"
+            value={currentPassword}
+            onChange={(e) => setCurrentPassword(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field
+        label="New password"
+        error={
+          password && password.length < 8
+            ? "Use at least 8 characters"
+            : undefined
+        }
+      >
+        {(id) => (
+          <PasswordInput
+            id={id}
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        )}
+      </Field>
+      <Field
+        label="Confirm new password"
+        error={
+          confirmPassword && confirmPassword !== password
+            ? "Passwords do not match"
+            : undefined
+        }
+      >
+        {(id) => (
+          <PasswordInput
+            id={id}
+            autoComplete="new-password"
+            value={confirmPassword}
+            onChange={(e) => setConfirmPassword(e.target.value)}
+          />
+        )}
+      </Field>
+      <FormError error={change.error} />
+      <div className="flex justify-end gap-2">
+        <Button variant="outline" onClick={onDone}>
+          Cancel
+        </Button>
         <Button
+          type="submit"
           loading={change.isPending}
-          disabled={!currentPassword || password.length < 8 || password !== confirmPassword}
-          onClick={() => change.mutate()}
+          disabled={
+            !currentPassword ||
+            password.length < 8 ||
+            password !== confirmPassword
+          }
         >
           Change password
         </Button>
       </div>
-    </Section>
+    </form>
   );
 }
