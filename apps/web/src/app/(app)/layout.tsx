@@ -10,7 +10,7 @@ const NAV = [
   { href: '/rules', label: 'Split Rules' },
 ];
 const MENU = [
-  { href: '/wallets', label: 'My Wallets' },
+  { href: '/destinations', label: 'My Wallets' },
   { href: '/salary-account', label: 'Salary account' },
   { href: '/settings', label: 'Profile & settings' },
 ];

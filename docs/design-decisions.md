@@ -47,3 +47,14 @@ same spacing.
 | Hero actions | "Export" and "Create Wallet" | Same, plus "Run split now" | The PRD lets a user start a split by hand; it shows exactly what will move before running. |
 | Cash flow chart | Bars per period with a date-range picker | Bars for the last six months (wallets vs beneficiaries), with a hover breakdown | Salary arrives monthly, so monthly bars carry the signal; a custom range adds little for one salary a month. |
 | Fund status | "Unavailable" badge | "Available" when the salary account holds enough for the active rules, otherwise "Unavailable" | Gives the badge a concrete meaning. |
+
+## Destinations
+
+| Part | Figma | Build | Why |
+|---|---|---|---|
+| Routes | One page with Wallets and Beneficiary tabs | `/destinations` (wallets) and `/destinations/beneficiaries`, each with its own detail page | Each tab and detail view has a shareable URL and the browser back button works. |
+| Wallet detail actions | "Edit Wallet" and "Move" | Same, plus "Archive" | The PRD lets users remove a wallet; archiving keeps its history in the ledger. |
+| Move | Opens a transfer | Moves money from the wallet back to the salary account, up to the wallet balance | That is the only wallet withdrawal the PRD defines. |
+| Beneficiary "Next split" | A date | The next pay day, "Paused" or "No split rule" | A date only makes sense when an active rule will pay the beneficiary. |
+| Active / Paused filter | Beneficiary status | Based on the beneficiary's split rule | Beneficiaries have no status of their own; their rule decides whether they get paid. |
+| Download icon on transfers | Downloads a receipt | Opens the receipt, which can be printed or saved as PDF | Reuses the existing receipt instead of a second download format. |
