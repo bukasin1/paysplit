@@ -1,0 +1,1 @@
+ALTER TABLE "kyc_verifications" ALTER COLUMN "idNumberMasked" DROP NOT NULL;

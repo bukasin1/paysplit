@@ -21,12 +21,17 @@ export const envSchema = z.object({
   PAYSTACK_DEDICATED_ACCOUNT_BANK: z.string().min(1).default('test-bank'),
   PAYSTACK_WEBHOOK_SECRET: optional,
 
-  KYC_PROVIDER: z.enum(['dojah']).default('dojah'),
+  // KYC is regional: users in Nigeria use the first adapter, everyone else the second.
+  KYC_PROVIDER_NIGERIA: z.enum(['dojah', 'didit']).default('dojah'),
+  KYC_PROVIDER_INTERNATIONAL: z.enum(['didit', 'dojah']).default('didit'),
   // Sandbox IDs belong to test identities; set false there so any account name passes.
   KYC_STRICT_NAME_MATCH: z.stringbool().default(true),
   DOJAH_BASE_URL: z.url().default('https://sandbox.dojah.io'),
   DOJAH_APP_ID: optional,
   DOJAH_SECRET_KEY: optional,
+  DIDIT_BASE_URL: z.url().default('https://verification.didit.me'),
+  DIDIT_API_KEY: optional,
+  DIDIT_WORKFLOW_ID: optional,
 
   EMAIL_PROVIDER: z.enum(['brevo', 'log']).default('log'),
   BREVO_API_KEY: optional,

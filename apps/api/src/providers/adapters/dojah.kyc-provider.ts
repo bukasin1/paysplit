@@ -1,5 +1,5 @@
 import { ProviderError } from '../provider-error.js';
-import type { IdentityRecord, IdType, KycProvider, SelfieResult } from '../kyc-provider.js';
+import type { IdentityRecord, IdNumberKycProvider, IdType, KycCheckResult } from '../kyc-provider.js';
 
 interface DojahEntity {
   first_name?: string;
@@ -15,8 +15,9 @@ interface DojahEntity {
 const REVIEW_CONFIDENCE = 70;
 
 /** Dojah KYC (https://docs.dojah.io). Sandbox: NIN 70123456789, BVN 22222222222. */
-export class DojahKycProvider implements KycProvider {
+export class DojahKycProvider implements IdNumberKycProvider {
   readonly name = 'dojah';
+  readonly flow = 'id_number';
 
   constructor(
     private readonly baseUrl: string,
@@ -37,7 +38,7 @@ export class DojahKycProvider implements KycProvider {
     };
   }
 
-  async verifySelfie(idType: IdType, idNumber: string, selfieImage: string): Promise<SelfieResult> {
+  async verifySelfie(idType: IdType, idNumber: string, selfieImage: string): Promise<KycCheckResult> {
     const entity = await this.request('POST', `/api/v1/kyc/${idType}/verify`, {
       [idType]: idNumber,
       selfie_image: selfieImage.replace(/^data:image\/\w+;base64,/, ''),

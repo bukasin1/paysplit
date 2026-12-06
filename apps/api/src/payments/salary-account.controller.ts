@@ -24,7 +24,8 @@ export class SalaryAccountController {
   @UseGuards(VerifiedCustomerGuard)
   @Throttle({ default: { limit: 5, ttl: hours(1) } })
   @Post()
-  create(@CurrentUser() user: User, @Body({ schema: identitySchema }) body: IdentityDto) {
-    return this.accounts.provision(user, body);
+  create(@CurrentUser() user: User, @Body({ schema: identitySchema.partial() }) body: Partial<IdentityDto>) {
+    const { idType, idNumber } = body;
+    return this.accounts.provision(user, idType && idNumber ? { idType, idNumber } : undefined);
   }
 }

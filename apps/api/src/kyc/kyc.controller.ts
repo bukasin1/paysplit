@@ -28,6 +28,13 @@ export class KycController {
   }
 
   @Throttle(attempts)
+  @Post('session')
+  @HttpCode(200)
+  session(@CurrentUser() user: User) {
+    return this.kyc.startSession(user);
+  }
+
+  @Throttle(attempts)
   @Post('selfie')
   @HttpCode(200)
   selfie(@CurrentUser() user: User, @Body({ schema: selfieSchema }) body: SelfieDto) {

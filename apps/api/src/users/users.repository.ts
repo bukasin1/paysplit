@@ -91,6 +91,7 @@ export const toUser = (row: UserRow): User => ({
   roles: [row.role],
   firstName: row.firstName,
   lastName: row.lastName,
+  country: row.country,
   kycStatus: row.kycStatus,
   onboarded: row.onboardedAt !== null,
   disabled: row.disabledAt !== null,

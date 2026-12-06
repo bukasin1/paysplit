@@ -10,6 +10,7 @@ import { SetupGate } from '@/components/guards';
 import { SETUP_STEPS, Stepper } from '@/components/stepper';
 import { Button, Card, Field, FormError, Input, Select } from '@/components/ui';
 import { api } from '@/lib/api';
+import { COUNTRIES } from '@/lib/countries';
 import { ordinal } from '@/lib/format';
 
 const schema = z.object({
@@ -55,7 +56,11 @@ function OnboardingForm() {
             <Field label="Country" error={errors.country?.message}>
               {(id) => (
                 <Select id={id} {...form.register('country')}>
-                  <option value="NG">Nigeria</option>
+                  {COUNTRIES.map((c) => (
+                    <option key={c.code} value={c.code}>
+                      {c.name}
+                    </option>
+                  ))}
                 </Select>
               )}
             </Field>

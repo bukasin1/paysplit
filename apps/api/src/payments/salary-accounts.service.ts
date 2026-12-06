@@ -38,7 +38,8 @@ export class SalaryAccountsService {
   /** One account per user: calling again returns the existing one. */
   async provision(
     user: Pick<User, 'id' | 'firstName' | 'lastName' | 'email'>,
-    id: { idType: IdType; idNumber: string },
+    /** The BVN/NIN from KYC; international users have none. */
+    id?: { idType: IdType; idNumber: string },
   ): Promise<SalaryAccount> {
     const existing = await this.find(user.id);
     if (existing) return existing;
@@ -49,7 +50,7 @@ export class SalaryAccountsService {
       accountName: `PaySplit ${name}`,
       customerName: name,
       customerEmail: user.email,
-      [id.idType]: id.idNumber,
+      ...(id && { [id.idType]: id.idNumber }),
     });
     const [row] = await this.db
       .insert(salaryAccounts)

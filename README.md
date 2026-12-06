@@ -11,7 +11,7 @@ user defines, every pay cycle, with a double-entry record of every kobo that mov
 - **Demo video:** _added after recording_
 - **Tool choices and why:** [docs/tool-choices.md](docs/tool-choices.md)
 
-This is a sandbox build: Monnify or Paystack, Dojah and Brevo run in their test environments and no real money moves.
+This is a sandbox build: Monnify or Paystack, Dojah, Didit and Brevo run in their test environments and no real money moves.
 
 ## What it does
 
@@ -19,7 +19,8 @@ This is a sandbox build: Monnify or Paystack, Dojah and Brevo run in their test 
 
 - Sign up, verify email, sign in, reset password (all sessions end on reset).
 - Onboarding: country, phone, employer, monthly salary and payday.
-- KYC: BVN or NIN check plus a selfie liveness check (Dojah). Money features stay locked until KYC is approved; the
+- KYC, by region: Nigeria does a BVN or NIN check plus a selfie liveness check (Dojah); every other country verifies
+  an ID document plus liveness on Didit's hosted page. One status model for both. Money features stay locked until KYC is approved; the
   API enforces this, not just the UI.
 - A dedicated salary account (Monnify reserved account or Paystack dedicated virtual account) that the employer pays into.
 - Savings wallets and verified beneficiaries (bank list and account-name lookup come from the payment provider; the client cannot
@@ -59,7 +60,7 @@ variable picks the adapter.
 | Port              | Interface file        | Adapter today          | Swap example       |
 | ----------------- | --------------------- | ---------------------- | ------------------ |
 | `PaymentProvider` | `payment-provider.ts` | Monnify, Paystack      | Flutterwave, Squad |
-| `KycProvider`     | `kyc-provider.ts`     | Dojah                  | Smile ID, Prembly  |
+| `KycProvider`     | `kyc-provider.ts`     | Dojah (NG), Didit      | Smile ID, Persona  |
 | `EmailProvider`   | `email-provider.ts`   | Brevo, or `log` in dev | Resend, SES        |
 | `JobQueue`        | `job-queue.ts`        | pg-boss                | BullMQ             |
 
@@ -140,6 +141,9 @@ API log (`EMAIL_PROVIDER=log`). KYC, bank lookup, salary accounts and transfers 
 | `PAYSTACK_WEBHOOK_SECRET`               | no              | `whsec_...` signing secret for the `paystack-signature` header          |
 | `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`      | yes (prod)      | Dojah sandbox keys                                                      |
 | `DOJAH_BASE_URL`                        | no              | Default `https://sandbox.dojah.io`                                      |
+| `DIDIT_API_KEY`, `DIDIT_WORKFLOW_ID`    | yes (prod)      | Didit sandbox key and a KYC workflow (ID document + liveness)           |
+| `KYC_PROVIDER_NIGERIA`                  | no              | Adapter for users in Nigeria: `dojah` (default) or `didit`              |
+| `KYC_PROVIDER_INTERNATIONAL`            | no              | Adapter for every other country: `didit` (default) or `dojah`           |
 | `KYC_STRICT_NAME_MATCH`                 | no              | Default `true`; set `false` in sandbox, where test IDs have fixed names |
 | `EMAIL_PROVIDER`                        | no              | `brevo` or `log` (default)                                              |
 | `BREVO_API_KEY`, `EMAIL_FROM`           | with `brevo`    | `EMAIL_FROM` must be a sender verified in Brevo                         |
@@ -150,6 +154,8 @@ The web app needs one variable: `API_URL` (default `http://localhost:4000`).
 ### Sandbox test data
 
 - Dojah: NIN `70123456789`, BVN `22222222222`, OTP `1234`.
+- Didit: pick a non-Nigeria country at onboarding, then use any sample document on Didit's sandbox page. Add the
+  deployed web URL to the allowed callback domains in the Didit console.
 - Monnify: transfer OTP is on by default; ask integration-support@monnify.com to disable it for the sandbox contract,
   otherwise every automatic transfer waits for an emailed OTP.
 - Paystack: turn off transfer OTP yourself under Settings → Preferences → Transfer approvals (untick "Confirm

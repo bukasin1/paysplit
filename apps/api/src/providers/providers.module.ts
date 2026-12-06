@@ -3,11 +3,12 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { EMAIL_PROVIDER } from './email-provider.js';
 import { JOB_QUEUE } from './job-queue.js';
-import { KYC_PROVIDER } from './kyc-provider.js';
+import { type KycProvider, KycRouter } from './kyc-provider.js';
 import { PAYMENT_PROVIDER } from './payment-provider.js';
 import {
   BrevoEmailProvider,
   LogEmailProvider,
+  DiditKycProvider,
   DojahKycProvider,
   MonnifyPaymentProvider,
   PaystackPaymentProvider,
@@ -63,11 +64,21 @@ function required(config: Config, ...keys: (keyof Env)[]): string[] {
       },
     },
     {
-      provide: KYC_PROVIDER,
+      provide: KycRouter,
       inject: [ConfigService],
       useFactory: (config: Config) => {
-        const [appId, secretKey] = required(config, 'DOJAH_APP_ID', 'DOJAH_SECRET_KEY');
-        return new DojahKycProvider(config.get('DOJAH_BASE_URL'), appId, secretKey);
+        const kyc = (name: Env['KYC_PROVIDER_NIGERIA']): KycProvider => {
+          if (name === 'didit') {
+            const [apiKey, workflowId] = required(config, 'DIDIT_API_KEY', 'DIDIT_WORKFLOW_ID');
+            return new DiditKycProvider({ baseUrl: config.get('DIDIT_BASE_URL'), apiKey, workflowId });
+          }
+          const [appId, secretKey] = required(config, 'DOJAH_APP_ID', 'DOJAH_SECRET_KEY');
+          return new DojahKycProvider(config.get('DOJAH_BASE_URL'), appId, secretKey);
+        };
+        return new KycRouter({
+          nigeria: kyc(config.get('KYC_PROVIDER_NIGERIA')),
+          international: kyc(config.get('KYC_PROVIDER_INTERNATIONAL')),
+        });
       },
     },
     {
@@ -85,7 +96,7 @@ function required(config: Config, ...keys: (keyof Env)[]): string[] {
       useFactory: (config: Config) => PgBossJobQueue.connect(config.get('DATABASE_URL')),
     },
   ],
-  exports: [PAYMENT_PROVIDER, KYC_PROVIDER, EMAIL_PROVIDER, JOB_QUEUE],
+  exports: [PAYMENT_PROVIDER, KycRouter, EMAIL_PROVIDER, JOB_QUEUE],
 })
 export class ProvidersModule implements OnApplicationShutdown {
   constructor(@Inject(JOB_QUEUE) private readonly jobs: PgBossJobQueue) {}

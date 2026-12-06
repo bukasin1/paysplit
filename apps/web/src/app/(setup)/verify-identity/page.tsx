@@ -1,9 +1,9 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Clock, ShieldCheck, XCircle } from 'lucide-react';
+import { Clock, ScanFace, ShieldCheck, XCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { SetupGate } from '@/components/guards';
 import { SelfieCapture } from '@/components/selfie-capture';
 import { SETUP_STEPS, Stepper } from '@/components/stepper';
@@ -20,7 +20,13 @@ export default function VerifyIdentityPage() {
 function VerifyIdentity() {
   const router = useRouter();
   const client = useQueryClient();
-  const kyc = useQuery({ queryKey: ['kyc'], queryFn: () => api<KycState>('/kyc') });
+  const kyc = useQuery({
+    queryKey: ['kyc'],
+    queryFn: () => api<KycState>('/kyc'),
+    // Back from the hosted check: GET /kyc reads the provider's decision until it lands.
+    refetchInterval: (query) =>
+      query.state.data?.flow === 'hosted' && query.state.data.status === 'in_progress' ? 4000 : false,
+  });
   const [idType, setIdType] = useState<IdType>('bvn');
   const [idNumber, setIdNumber] = useState('');
   const [selfie, setSelfie] = useState<string | null>(null);
@@ -39,6 +45,12 @@ function VerifyIdentity() {
       } else setSelfie(null);
     },
   });
+
+  const hostedApproved = kyc.data?.flow === 'hosted' && kyc.data.status === 'approved';
+  useEffect(() => {
+    if (!hostedApproved) return;
+    void client.invalidateQueries({ queryKey: ['me'] }).then(() => router.replace('/setup'));
+  }, [hostedApproved, client, router]);
 
   if (kyc.isPending) return <Loading />;
   if (kyc.error) return <ErrorState error={kyc.error} retry={() => kyc.refetch()} />;
@@ -59,6 +71,8 @@ function VerifyIdentity() {
       </Outcome>
     );
   }
+
+  if (kyc.data.flow === 'hosted') return <HostedVerification state={kyc.data} />;
 
   const atLiveness = step === 'liveness' && (status === 'in_progress' || status === 'action_required');
 
@@ -124,7 +138,7 @@ function VerifyIdentity() {
                     value={idNumber}
                     onChange={(e) => {
                       setIdNumber(e.target.value.replace(/\D/g, ''));
-                      if (kyc.data.idType) setIdType(kyc.data.idType);
+                      if (kyc.data.idType && kyc.data.idType !== 'document') setIdType(kyc.data.idType);
                     }}
                   />
                 )}
@@ -142,6 +156,41 @@ function VerifyIdentity() {
             </Button>
           </>
         )}
+      </Card>
+    </>
+  );
+}
+
+/** International path: ID document + liveness on the provider's page, which sends the user back here. */
+function HostedVerification({ state }: { state: KycState }) {
+  const start = useMutation({
+    mutationFn: () => api<{ url: string }>('/kyc/session', { method: 'POST' }),
+    onSuccess: ({ url }) => window.location.assign(url),
+  });
+  const checking = state.status === 'in_progress' && state.step === 'hosted';
+
+  return (
+    <>
+      <Stepper steps={SETUP_STEPS} current={1} />
+      <h1 className="text-2xl font-semibold text-gray-900">Verify your identity</h1>
+      <p className="mt-1 mb-6 text-sm text-gray-500">
+        Required by regulation before we open your salary account. You&apos;ll need your passport, national ID card or
+        driver&apos;s licence, and your camera.
+      </p>
+      <Card className="space-y-6 p-6">
+        <div className="flex items-start gap-3 rounded-xl bg-brand-50 p-4 text-sm text-brand-800">
+          {checking ? <Clock className="mt-0.5 size-5 shrink-0" /> : <ScanFace className="mt-0.5 size-5 shrink-0" />}
+          <p>
+            {checking
+              ? "We're checking your verification. This page updates on its own; if you didn't finish, continue below."
+              : "Our verification partner checks your ID document and takes a short liveness video, then brings you back here."}
+          </p>
+        </div>
+        {state.status === 'action_required' && state.reason && <FormError error={state.reason} />}
+        <FormError error={start.error} />
+        <Button className="w-full" loading={start.isPending || start.isSuccess} onClick={() => start.mutate()}>
+          {checking ? 'Continue verification' : state.status === 'action_required' ? 'Try again' : 'Start verification'}
+        </Button>
       </Card>
     </>
   );

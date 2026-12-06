@@ -69,12 +69,13 @@ export const kycVerifications = pgTable(
     userId: uuid()
       .notNull()
       .references(() => users.id),
-    idType: text().$type<'bvn' | 'nin'>().notNull(),
-    idNumberMasked: text().notNull(),
+    /** `document` for hosted checks, where the user picks the ID on the provider's page. */
+    idType: text().$type<'bvn' | 'nin' | 'document'>().notNull(),
+    idNumberMasked: text(),
     provider: text().notNull(),
     providerReference: text(),
     status: text().$type<KycStatus>().notNull(),
-    step: text().$type<'identity' | 'liveness' | 'done'>().notNull(),
+    step: text().$type<'identity' | 'liveness' | 'hosted' | 'done'>().notNull(),
     matchedName: text(),
     failureReason: text(),
     createdAt: createdAt(),

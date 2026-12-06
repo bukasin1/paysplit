@@ -8,6 +8,8 @@ export interface User {
   roles: Role[];
   firstName: string;
   lastName: string;
+  /** ISO 3166-1 alpha-2; picks the KYC region. Null until onboarding. */
+  country: string | null;
   kycStatus: KycStatus;
   onboarded: boolean;
   disabled: boolean;

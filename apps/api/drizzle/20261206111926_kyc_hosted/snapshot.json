@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "7ff7230e-b5ed-4801-a35d-5ea64a7212de",
+  "prevIds": [
+    "b314ea1b-29e1-4681-abc0-b36382890353"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "kyc_verifications",
+        "idNumberMasked"
+      ],
+      "writes": [
+        "s|colprop|public.kyc_verifications.idNumberMasked.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.kyc_verifications",
+        "n|sch|public",
+        "n|col|public.kyc_verifications.idNumberMasked"
+      ],
+      "sqlHash": "f00167b9f81fdd58"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"kyc_verifications\",\"idNumberMasked\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

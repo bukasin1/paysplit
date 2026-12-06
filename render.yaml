@@ -37,6 +37,10 @@ services:
         sync: false
       - key: DOJAH_SECRET_KEY
         sync: false
+      - key: DIDIT_API_KEY
+        sync: false
+      - key: DIDIT_WORKFLOW_ID
+        sync: false
       - key: KYC_STRICT_NAME_MATCH
         value: 'false'
       - key: EMAIL_PROVIDER

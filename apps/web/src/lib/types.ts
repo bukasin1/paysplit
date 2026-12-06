@@ -189,8 +189,11 @@ export interface Notification {
 
 export interface KycState {
   status: KycStatus;
-  step: 'identity' | 'liveness' | string;
-  idType: 'bvn' | 'nin' | null;
+  /** id_number: BVN/NIN + selfie (Nigeria). hosted: ID document + liveness on the provider's page. */
+  flow: 'id_number' | 'hosted';
+  provider: string;
+  step: 'identity' | 'liveness' | 'hosted' | 'done';
+  idType: 'bvn' | 'nin' | 'document' | null;
   idNumberMasked: string | null;
   reason: string | null;
 }
