@@ -9,6 +9,7 @@ const NAV = [
   { href: '/admin/payins', label: 'Pay-ins' },
   { href: '/admin/transfers', label: 'Transfers' },
   { href: '/admin/audit', label: 'Audit log' },
+  { href: '/admin/settings', label: 'Settings' },
 ];
 const MENU = [{ href: '/admin/settings', label: 'Settings' }];
 

@@ -91,3 +91,18 @@ same spacing.
 | Change password | Button | Button opens a form with current, new and confirm password | The PRD requires the current password to change it. |
 | Saving | Not shown | "Save changes" appears in a section's title row once something in it changes | Each section saves on its own, so a failed save only affects that section. |
 | Phone country code | Dropdown | Fixed to the country picked at onboarding | The country decides the KYC region, so it isn't changed here. |
+
+## Admin
+
+| Part | Figma | Build | Why |
+|---|---|---|---|
+| Top bar | Overview, Manage Users, Settings | Adds Pay-ins, Transfers and Audit log | The PRD's admin tooling covers pay-in and split inspection, transfer reconciliation and audit logs; these pages keep the shared table style. |
+| "Pay salary" | Button on each user row | Sends a sandbox test pay-in through the same signed webhook, ledger and split as a real salary, then shows the split result | The PRD's admin test pay-in. Users who can't receive one show the reason instead of the button. |
+| "Paid" on a row | Shown once paid | Not shown; "Total Amount Paid" shows what each user received | An admin can send more than one test salary. |
+| Users tabs | All / Verified / Unverified | Same; Unverified is everyone not yet approved (`kycStatus=unverified`) | |
+| KYC subtitle ("BVN + Biometrics ID") | Under the status | On the user's Profile & Verification tab | The list only stores the current status. |
+| User tabs | Transactions, Split, Wallets, Beneficiary, Profile & Verification | Same, plus "Pay-ins & Splits" | Split inspection needs each pay-in's split run. |
+| Transactions tab | Opens a receipt | No receipt link; same search, tabs and paging as the customer page (`GET /admin/users/:id/transactions`) | Receipts are a customer view. |
+| Beneficiary actions | View and delete | No actions | Admins read customer data; they don't change it. |
+| "Allocated This Month" | Per rule | "Per Salary", as on the customer's Split Rules page | Same reason as the customer page. |
+| Settings | Inline password form, Sign Out | Same | |

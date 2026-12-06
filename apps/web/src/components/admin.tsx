@@ -8,11 +8,21 @@ import { FlaskConical } from 'lucide-react';
 import Link from 'next/link';
 import { useState } from 'react';
 import { api } from '@/lib/api';
-import type { AdminPayin, TestPayin } from '@/lib/admin-types';
+import type { AdminPayin, Person, TestPayin } from '@/lib/admin-types';
 import { formatDateTime, formatNaira, formatPercent, fullName } from '@/lib/format';
 import type { SplitRunDetail } from '@/lib/types';
 import { toast } from './toast';
 import { Badge, Button, Field, FormError, Input, Loading, Modal, StatusBadge, Table, Td } from './ui';
+
+/** Name and email, linking to the user's admin page. */
+export function Employee({ person }: { person: Person }) {
+  return (
+    <Link href={`/admin/users/${person.id}`} className="block min-w-0 hover:text-brand-500">
+      <span className="block truncate text-[#171918]">{fullName(person)}</span>
+      <span className="block max-w-48 truncate text-xs text-[#7b7b7b]">{person.email}</span>
+    </Link>
+  );
+}
 
 export function TestBadge() {
   return (
@@ -61,7 +71,17 @@ const IN_PROGRESS = ['submitted', 'confirmed'];
  * Sends a sandbox salary payment through the provider's signed-webhook flow, then polls until the
  * pay-in is confirmed and its split has run. Success is only shown once the backend reports it.
  */
-export function TestPayinButton({ user, blocker }: { user: { id: string; firstName: string; lastName: string }; blocker: string | null }) {
+export function TestPayinButton({
+  user,
+  blocker,
+  label = 'Send test pay-in',
+  size = 'md',
+}: {
+  user: { id: string; firstName: string; lastName: string };
+  blocker: string | null;
+  label?: string;
+  size?: 'sm' | 'md';
+}) {
   const client = useQueryClient();
   const [open, setOpen] = useState(false);
   const [amount, setAmount] = useState('');
@@ -95,8 +115,8 @@ export function TestPayinButton({ user, blocker }: { user: { id: string; firstNa
 
   return (
     <>
-      <Button disabled={!!blocker} title={blocker ?? undefined} onClick={() => setOpen(true)}>
-        <FlaskConical className="size-4" /> Send test pay-in
+      <Button size={size} disabled={!!blocker} title={blocker ?? undefined} onClick={() => setOpen(true)}>
+        <FlaskConical className="size-4" /> {label}
       </Button>
       <Modal
         open={open}

@@ -212,8 +212,10 @@ export function Toggle({
   );
 }
 
-export function Security() {
+/** `inline` shows the password form in place (admin Figma) instead of behind a button (customer Figma). */
+export function Security({ inline }: { inline?: boolean }) {
   const [open, setOpen] = useState(false);
+  const [round, setRound] = useState(0);
   return (
     <Section title="Security">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -223,27 +225,44 @@ export function Security() {
             Changing it signs you out on your other devices.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          className="h-10 rounded-xl border border-brand-500 px-4 text-sm text-brand-500 hover:bg-brand-50"
-        >
-          Change password
-        </button>
+        {!inline && (
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="h-10 rounded-xl border border-brand-500 px-4 text-sm text-brand-500 hover:bg-brand-50"
+          >
+            Change password
+          </button>
+        )}
       </div>
-      <Modal
-        open={open}
-        onClose={() => setOpen(false)}
-        title="Change password"
-        description="Use at least 8 characters."
-      >
-        <ChangePassword onDone={() => setOpen(false)} />
-      </Modal>
+      {inline ? (
+        <div className="mt-4">
+          <ChangePassword key={round} onDone={() => setRound((r) => r + 1)} />
+        </div>
+      ) : (
+        <Modal
+          open={open}
+          onClose={() => setOpen(false)}
+          title="Change password"
+          description="Use at least 8 characters."
+        >
+          <ChangePassword
+            onDone={() => setOpen(false)}
+            onCancel={() => setOpen(false)}
+          />
+        </Modal>
+      )}
     </Section>
   );
 }
 
-function ChangePassword({ onDone }: { onDone: () => void }) {
+function ChangePassword({
+  onDone,
+  onCancel,
+}: {
+  onDone: () => void;
+  onCancel?: () => void;
+}) {
   const [currentPassword, setCurrentPassword] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -311,9 +330,11 @@ function ChangePassword({ onDone }: { onDone: () => void }) {
       </Field>
       <FormError error={change.error} />
       <div className="flex justify-end gap-2">
-        <Button variant="outline" onClick={onDone}>
-          Cancel
-        </Button>
+        {onCancel && (
+          <Button variant="outline" onClick={onCancel}>
+            Cancel
+          </Button>
+        )}
         <Button
           type="submit"
           loading={change.isPending}

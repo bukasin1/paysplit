@@ -133,6 +133,7 @@ const STATUS_TONES: Record<string, BadgeTone> = {
   not_started: 'gray',
   skipped: 'gray',
   failed: 'red',
+  disabled: 'red',
   rejected: 'red',
   reversed: 'red',
   reverification_required: 'orange',

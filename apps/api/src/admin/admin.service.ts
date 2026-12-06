@@ -1,6 +1,6 @@
 import { BadRequestException, Inject, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, count, countDistinct, desc, eq, ilike, or, type SQL, sql } from 'drizzle-orm';
+import { and, count, countDistinct, desc, eq, ilike, ne, or, type SQL, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import { BeneficiariesService } from '../beneficiaries/beneficiaries.service.js';
@@ -26,6 +26,7 @@ import { TransfersService } from '../payments/transfers.service.js';
 import { PAYMENT_PROVIDER, type PaymentProvider } from '../providers/payment-provider.js';
 import { RulesService } from '../rules/rules.service.js';
 import { SplitRunsService } from '../splits/split-runs.service.js';
+import { TransactionsService, type TransactionsQuery } from '../transactions/transactions.service.js';
 import type { User } from '../users/user.js';
 import { WalletsService } from '../wallets/wallets.service.js';
 
@@ -34,6 +35,7 @@ const page = z.coerce.number().int().min(1).default(1);
 
 export const usersQuery = z.object({
   search: z.string().trim().max(100).optional(),
+  /** A KYC status, or `unverified` for everyone not yet approved. */
   kycStatus: z.string().max(30).optional(),
   page,
 });
@@ -82,6 +84,7 @@ export class AdminService {
     private readonly rules: RulesService,
     private readonly runs: SplitRunsService,
     private readonly audit: AuditService,
+    private readonly transactions: TransactionsService,
   ) {}
 
   async overview() {
@@ -115,7 +118,11 @@ export class AdminService {
     const where = and(
       eq(users.role, 'customer'),
       term ? or(ilike(users.email, term), ilike(sql`${users.firstName} || ' ' || ${users.lastName}`, term)) : undefined,
-      kycStatus ? eq(users.kycStatus, kycStatus as KycStatus) : undefined,
+      kycStatus === 'unverified'
+        ? ne(users.kycStatus, 'approved')
+        : kycStatus
+          ? eq(users.kycStatus, kycStatus as KycStatus)
+          : undefined,
     );
     const rows = await this.db
       .select({
@@ -129,7 +136,10 @@ export class AdminService {
         kycStatus: users.kycStatus,
         disabledAt: users.disabledAt,
         createdAt: users.createdAt,
+        monthlySalary: users.monthlySalary,
+        expectedPayDay: users.expectedPayDay,
         accountNumber: salaryAccounts.accountNumber,
+        bankName: salaryAccounts.bankName,
         salaryAccountStatus: salaryAccounts.status,
         totalSalary:
           sql<number>`(select coalesce(sum(${payins.amount}), 0) from ${payins} where ${payins.userId} = ${users.id})`.mapWith(
@@ -149,6 +159,11 @@ export class AdminService {
       page: p,
       pageSize: PAGE_SIZE,
     };
+  }
+
+  /** The customer's ledger history, with the same filters and cursor paging they see. */
+  userTransactions(id: string, query: TransactionsQuery) {
+    return this.transactions.list(id, query);
   }
 
   async user(id: string) {

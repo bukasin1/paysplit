@@ -40,7 +40,14 @@ export function WalletIcon({
   );
 }
 
-export function WalletCard({ wallet }: { wallet: Wallet }) {
+export function WalletCard({
+  wallet,
+  href = `/destinations/wallets/${wallet.id}`,
+}: {
+  wallet: Wallet;
+  /** Null hides the "View wallet" link (e.g. in the admin console). */
+  href?: string | null;
+}) {
   const color = wallet.color ?? WALLET_COLORS[0];
   return (
     <div
@@ -83,12 +90,14 @@ export function WalletCard({ wallet }: { wallet: Wallet }) {
           Created:{" "}
           <span className="text-[#171918]">{formatDate(wallet.createdAt)}</span>
         </span>
-        <Link
-          href={`/destinations/wallets/${wallet.id}`}
-          className="flex items-center gap-1 text-xs font-medium text-[#171918] hover:text-brand-500"
-        >
-          View wallet <ArrowRight className="size-3.5" />
-        </Link>
+        {href && (
+          <Link
+            href={href}
+            className="flex items-center gap-1 text-xs font-medium text-[#171918] hover:text-brand-500"
+          >
+            View wallet <ArrowRight className="size-3.5" />
+          </Link>
+        )}
       </div>
     </div>
   );

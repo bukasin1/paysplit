@@ -31,7 +31,10 @@ export interface AdminUserRow extends Person {
   kycStatus: KycStatus;
   disabledAt: string | null;
   createdAt: string;
+  monthlySalary: number | null;
+  expectedPayDay: number | null;
   accountNumber: string | null;
+  bankName: string | null;
   salaryAccountStatus: string | null;
   totalSalary: number;
   testPayinBlocker: string | null;
@@ -66,8 +69,8 @@ export interface AdminUserDetail extends Person {
   testPayinBlocker: string | null;
   kyc: {
     id: string;
-    idType: 'bvn' | 'nin';
-    idNumberMasked: string;
+    idType: 'bvn' | 'nin' | null;
+    idNumberMasked: string | null;
     provider: string;
     status: KycStatus;
     step: string;

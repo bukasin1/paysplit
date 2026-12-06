@@ -3,6 +3,7 @@ import { CurrentUser } from '@nestjs/authentication';
 import { ApiTags } from '@nestjs/swagger';
 import { Throttle, minutes } from '@nestjs/throttler';
 import { AdminGuard } from '../auth/guards.js';
+import { type TransactionsQuery, transactionsQuery } from '../transactions/transactions.service.js';
 import type { User } from '../users/user.js';
 import {
   AdminService,
@@ -36,6 +37,14 @@ export class AdminController {
   @Get('users/:id')
   user(@Param('id', ParseUUIDPipe) id: string) {
     return this.admin.user(id);
+  }
+
+  @Get('users/:id/transactions')
+  userTransactions(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query({ schema: transactionsQuery }) query: TransactionsQuery,
+  ) {
+    return this.admin.userTransactions(id, query);
   }
 
   @Get('payins')
