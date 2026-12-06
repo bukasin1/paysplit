@@ -1,0 +1,47 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "05412699-095e-4e35-81aa-e5973a1205b4",
+  "prevIds": [
+    "7ff7230e-b5ed-4801-a35d-5ea64a7212de"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "split_rules",
+        "name"
+      ],
+      "writes": [
+        "s|col|public.split_rules.name",
+        "n|col|public.split_rules.name",
+        "e|col|public.split_rules.name"
+      ],
+      "reads": [
+        "n|tbl|public.split_rules",
+        "n|sch|public"
+      ]
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "split_rules",
+        "name": "name",
+        "type": "text",
+        "typeSchema": null,
+        "notNull": false,
+        "dimensions": 0,
+        "default": null,
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    }
+  ]
+}

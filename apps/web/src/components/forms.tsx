@@ -13,7 +13,7 @@ import {
 } from "@paysplit/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Landmark, Wallet as WalletIcon } from "lucide-react";
 import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
@@ -333,6 +333,21 @@ export function BeneficiaryForm({
 
 type Destination = { type: "wallet" | "beneficiary"; id: string; name: string };
 
+const DESTINATION_TYPES = [
+  {
+    type: "wallet",
+    label: "Move to Wallet",
+    body: "Internal savings pocket.",
+    Icon: WalletIcon,
+  },
+  {
+    type: "beneficiary",
+    label: "Send to Beneficiary",
+    body: "External bank payout.",
+    Icon: Landmark,
+  },
+] as const;
+
 export function RuleForm({
   rule,
   salary,
@@ -362,21 +377,19 @@ export function RuleForm({
     queryFn: () => api<RuleList>("/rules"),
   });
 
-  const [method, setMethod] = useState<Rule["method"]>(
-    rule?.method ?? "percentage",
+  const [name, setName] = useState(
+    rule ? (rule.name ?? rule.destination.name) : "",
   );
-  const [value, setValue] = useState(
-    rule
-      ? String(rule.method === "fixed" ? rule.value / 100 : rule.value / 100)
-      : "",
+  const [method, setMethod] = useState<Rule["method"]>(rule?.method ?? "fixed");
+  const [value, setValue] = useState(rule ? String(rule.value / 100) : "");
+  const [priority, setPriority] = useState(
+    rule?.priority ?? (rules.data?.items.length ?? 0) + 1,
   );
-  const [priority, setPriority] = useState(rule?.priority ?? 1);
-  const [destination, setDestination] = useState(
-    rule
-      ? `${rule.destination.type}:${rule.destination.id}`
-      : preset
-        ? `${preset.type}:${preset.id}`
-        : "",
+  const [type, setType] = useState<Destination["type"]>(
+    rule?.destination.type ?? preset?.type ?? defaultDestination ?? "wallet",
+  );
+  const [destinationId, setDestinationId] = useState(
+    rule?.destination.id ?? preset?.id ?? "",
   );
 
   const taken = new Set(
@@ -384,25 +397,19 @@ export function RuleForm({
       .filter((r) => r.id !== rule?.id)
       .map((r) => `${r.destination.type}:${r.destination.id}`),
   );
-  const options: Destination[] = [
-    ...(wallets.data?.items.map((w) => ({
-      type: "wallet" as const,
-      id: w.id,
-      name: w.name,
-    })) ?? []),
-    ...(beneficiaries.data?.map((b) => ({
-      type: "beneficiary" as const,
-      id: b.id,
-      name: `${b.nickname || b.accountName} · ${b.bankName}`,
-    })) ?? []),
-  ].filter((d) => !taken.has(`${d.type}:${d.id}`));
-  const ordered = defaultDestination
-    ? [...options].sort(
-        (a, b) =>
-          Number(b.type === defaultDestination) -
-          Number(a.type === defaultDestination),
-      )
-    : options;
+  const options =
+    type === "wallet"
+      ? (wallets.data?.items ?? []).map((w) => ({
+          id: w.id,
+          label: `${w.name} (current bal: ${formatNaira(w.balance)})`,
+        }))
+      : (beneficiaries.data ?? []).map((b) => ({
+          id: b.id,
+          label: `${b.nickname || b.accountName} · ${b.bankName}`,
+        }));
+  const available = options.filter((o) => !taken.has(`${type}:${o.id}`));
+  const loadingOptions =
+    type === "wallet" ? wallets.isPending : beneficiaries.isPending;
 
   const parsed = method === "fixed" ? toKobo(value) : toBasisPoints(value);
   const valid =
@@ -414,14 +421,17 @@ export function RuleForm({
     (rule?.method === "percentage" && rule.active ? rule.value : 0);
   const overCap =
     method === "percentage" && valid && otherPercent + parsed > 10_000;
+  const exceedsSalary =
+    method === "fixed" && valid && !!salary && parsed > salary;
 
   const save = useMutation({
     mutationFn: () => {
-      const fields = { method, value: parsed, priority };
+      const fields = { name: name.trim(), method, value: parsed, priority };
       if (rule)
         return api(`/rules/${rule.id}`, { method: "PATCH", body: fields });
-      const [type, id] = destination.split(":");
-      return api("/rules", { body: { ...fields, destination: { type, id } } });
+      return api("/rules", {
+        body: { ...fields, destination: { type, id: destinationId } },
+      });
     },
     onSuccess: () => {
       client.invalidateQueries({ queryKey: ["rules"] });
@@ -432,74 +442,15 @@ export function RuleForm({
 
   return (
     <div className="space-y-4">
-      <Field
-        label="Destination"
-        hint={
-          !rule && !options.length
-            ? "Every wallet and recipient already has a rule."
-            : undefined
-        }
-      >
-        {(id) => (
-          <Select
-            id={id}
-            disabled={!!rule}
-            value={destination}
-            onChange={(e) => setDestination(e.target.value)}
-          >
-            {rule ? (
-              <option value={destination}>{rule.destination.name}</option>
-            ) : (
-              <option value="">Choose a wallet or recipient</option>
-            )}
-            {!rule &&
-              ordered.map((d) => (
-                <option key={`${d.type}:${d.id}`} value={`${d.type}:${d.id}`}>
-                  {d.type === "wallet" ? "Wallet" : "Recipient"} — {d.name}
-                </option>
-              ))}
-          </Select>
-        )}
-      </Field>
-      <div>
-        <p className="mb-2 text-sm font-medium text-gray-700">Split method</p>
-        <Segmented
-          value={method}
-          onChange={(m) => {
-            setMethod(m);
-            setValue("");
-          }}
-          options={[
-            { value: "percentage", label: "Percentage" },
-            { value: "fixed", label: "Fixed amount" },
-          ]}
-        />
-      </div>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Field
-          label={method === "fixed" ? "Amount (₦)" : "Percentage of salary"}
-          error={
-            value && !valid
-              ? method === "fixed"
-                ? "Enter a valid amount"
-                : "Enter a percentage between 0.01 and 100"
-              : overCap
-                ? `Your percentage rules would total ${(otherPercent + parsed) / 100}%. Keep them at or under 100%.`
-                : undefined
-          }
-          hint={
-            valid && salary
-              ? `≈ ${formatNaira(ruleAmount(method, parsed, salary))} of a ${formatNaira(salary)} salary`
-              : undefined
-          }
-        >
+      <div className="grid gap-4 sm:grid-cols-[minmax(0,1fr)_180px]">
+        <Field label="Rule Name *">
           {(id) => (
             <Input
               id={id}
-              inputMode="decimal"
-              placeholder={method === "fixed" ? "100,000" : "10"}
-              value={value}
-              onChange={(e) => setValue(e.target.value)}
+              maxLength={60}
+              placeholder="e.g. Mum's monthly allowance"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
             />
           )}
         </Field>
@@ -519,14 +470,149 @@ export function RuleForm({
           )}
         </Field>
       </div>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium text-gray-700">
+          Destination Type *
+        </legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {DESTINATION_TYPES.map((d) => {
+            const selected = type === d.type;
+            return (
+              <button
+                key={d.type}
+                type="button"
+                role="radio"
+                aria-checked={selected}
+                disabled={!!rule && !selected}
+                onClick={() => {
+                  setType(d.type);
+                  setDestinationId("");
+                }}
+                className={clsx(
+                  "flex items-center gap-3 rounded-xl border p-3 text-left transition-colors disabled:opacity-50",
+                  selected
+                    ? "border-[#171918]"
+                    : "border-[#e4e4e4] hover:border-gray-400",
+                )}
+              >
+                <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-gray-100">
+                  <d.Icon className="size-4" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-medium text-[#171918]">
+                    {d.label}
+                  </span>
+                  <span className="block text-xs text-[#555653]">
+                    {d.body}
+                  </span>
+                </span>
+                <span
+                  className={clsx(
+                    "size-4 shrink-0 rounded-full border",
+                    selected
+                      ? "border-[5px] border-[#171918]"
+                      : "border-gray-300",
+                  )}
+                />
+              </button>
+            );
+          })}
+        </div>
+      </fieldset>
+      <Field
+        label={type === "wallet" ? "Select Wallet *" : "Select Beneficiary *"}
+        hint={
+          !rule && !loadingOptions && !available.length
+            ? options.length
+              ? `Every ${type === "wallet" ? "wallet" : "beneficiary"} already has a rule. Edit that rule instead.`
+              : `You have no ${type === "wallet" ? "wallets" : "beneficiaries"} yet. Add one on the Destinations page first.`
+            : undefined
+        }
+      >
+        {(id) => (
+          <Select
+            id={id}
+            disabled={!!rule || loadingOptions}
+            value={destinationId}
+            onChange={(e) => setDestinationId(e.target.value)}
+          >
+            {rule ? (
+              <option value={destinationId}>{rule.destination.name}</option>
+            ) : (
+              <option value="">
+                {loadingOptions
+                  ? "Loading…"
+                  : `Choose a ${type === "wallet" ? "wallet" : "beneficiary"}`}
+              </option>
+            )}
+            {!rule &&
+              available.map((o) => (
+                <option key={o.id} value={o.id}>
+                  {o.label}
+                </option>
+              ))}
+          </Select>
+        )}
+      </Field>
+      <div>
+        <p className="mb-1.5 text-sm font-medium text-gray-700">
+          Allocation Method &amp; Value *
+        </p>
+        <Segmented
+          value={method}
+          onChange={(m) => {
+            setMethod(m);
+            setValue("");
+          }}
+          options={[
+            { value: "fixed", label: "Fix Amount (₦)" },
+            { value: "percentage", label: "Percentage (%)" },
+          ]}
+        />
+        <Field
+          label={
+            <span className="sr-only">
+              {method === "fixed" ? "Amount in naira" : "Percentage of salary"}
+            </span>
+          }
+          error={
+            value && !valid
+              ? method === "fixed"
+                ? "Enter a valid amount"
+                : "Enter a percentage between 0.01 and 100"
+              : overCap
+                ? `Your percentage rules would total ${(otherPercent + parsed) / 100}%. Keep them at or under 100%.`
+                : undefined
+          }
+          hint={
+            exceedsSalary
+              ? `This is more than your ${formatNaira(salary ?? 0)} salary, so it would be skipped on pay day.`
+              : valid && salary
+                ? `≈ ${formatNaira(ruleAmount(method, parsed, salary))} of a ${formatNaira(salary)} salary`
+                : undefined
+          }
+        >
+          {(id) => (
+            <Input
+              id={id}
+              inputMode="decimal"
+              placeholder={method === "fixed" ? "e.g. 30,000" : "e.g. 10"}
+              value={value}
+              onChange={(e) => setValue(e.target.value)}
+            />
+          )}
+        </Field>
+      </div>
       <FormError error={save.error} />
       <Button
         className="w-full"
-        disabled={!valid || overCap || (!rule && !destination)}
+        disabled={
+          !name.trim() || !valid || overCap || (!rule && !destinationId)
+        }
         loading={save.isPending}
         onClick={() => save.mutate()}
       >
-        {rule ? "Save rule" : "Create rule"}
+        {rule ? "Save changes" : "Create Split Rule"}
       </Button>
     </div>
   );

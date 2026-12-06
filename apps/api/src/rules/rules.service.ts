@@ -8,6 +8,8 @@ import type { Database, Tx } from '../database/database.js';
 import { beneficiaries, type RuleMethod, splitRules, wallets } from '../database/schema.js';
 
 const ruleFields = {
+  /** Optional label, e.g. "Mum's allowance". The destination name is shown when empty. */
+  name: z.string().trim().max(60).nullish(),
   method: z.enum(['fixed', 'percentage']),
   /** Fixed: kobo. Percentage: basis points (10000 = 100%). */
   value: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),

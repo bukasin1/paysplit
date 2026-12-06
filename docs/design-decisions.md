@@ -58,3 +58,14 @@ same spacing.
 | Beneficiary "Next split" | A date | The next pay day, "Paused" or "No split rule" | A date only makes sense when an active rule will pay the beneficiary. |
 | Active / Paused filter | Beneficiary status | Based on the beneficiary's split rule | Beneficiaries have no status of their own; their rule decides whether they get paid. |
 | Download icon on transfers | Downloads a receipt | Opens the receipt, which can be printed or saved as PDF | Reuses the existing receipt instead of a second download format. |
+
+## Split Rules
+
+| Part | Figma | Build | Why |
+|---|---|---|---|
+| Rule name | Required "Rule Name" field | Stored on the rule (new optional `name` column); older rules without one show the destination name | Matches Figma without breaking rules created before the field existed. |
+| Qualifying-inflow condition | "Every eligible inflow" dropdown | Not shown; rules run on every salary pay-in | The PRD has one trigger (salary arrives), so a single-option dropdown would only add noise. |
+| Execution mode | "As money comes in" dropdown | Not shown; splits run automatically when salary lands, or by hand with "Run split now" | Same reason: the PRD defines no other execution modes. |
+| Amount column | "Amount allocated this month" | "Per Salary": what the rule takes from the expected monthly salary, or "Skipped" / "Paused" | Shows exactly what the split engine will do, including fixed rules that no longer fit. |
+| Header actions | "Add New Rule" | Same, plus "Run split now" | The PRD lets a user start a split by hand. |
+| Priority column | Not shown | Shown first | Rules run in priority order, so the order explains the amounts. |

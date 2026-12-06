@@ -153,6 +153,7 @@ export const splitRules = pgTable(
       .references(() => users.id),
     walletId: uuid().references(() => wallets.id),
     beneficiaryId: uuid().references(() => beneficiaries.id),
+    name: text(),
     method: text().$type<RuleMethod>().notNull(),
     // Fixed: amount in kobo. Percentage: basis points (1% = 100).
     value: money().notNull(),

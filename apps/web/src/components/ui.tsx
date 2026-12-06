@@ -77,7 +77,7 @@ export function Field({
   children,
   className,
 }: {
-  label: string;
+  label: React.ReactNode;
   error?: string;
   hint?: React.ReactNode;
   children: (id: string) => React.ReactNode;

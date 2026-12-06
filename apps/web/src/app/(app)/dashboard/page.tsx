@@ -1,6 +1,5 @@
 "use client";
 
-import { ruleAmount } from "@paysplit/shared";
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import {
@@ -25,6 +24,7 @@ import {
   StatusBadge,
 } from "@/components/ui";
 import { api } from "@/lib/api";
+import { planSplit } from "@/lib/split";
 import {
   formatDate,
   formatNaira,
@@ -37,7 +37,6 @@ import type {
   Notification,
   Page,
   Profile,
-  Rule,
   RuleList,
   Transaction,
   Wallet,
@@ -47,22 +46,6 @@ const greeting = () => {
   const h = new Date().getHours();
   return h < 12 ? "Good Morning" : h < 17 ? "Good Afternoon" : "Good Evening";
 };
-
-/** Splits the expected salary by the active rules in priority order, as the split engine does. */
-function partition(salary: number, rules: Rule[]) {
-  let remaining = salary;
-  const totals = { wallet: 0, beneficiary: 0 };
-  for (const rule of rules) {
-    const requested = ruleAmount(rule.method, rule.value, salary);
-    const amount =
-      rule.method === "fixed" && requested > remaining
-        ? 0
-        : Math.min(requested, remaining);
-    remaining -= amount;
-    totals[rule.destination.type] += amount;
-  }
-  return { ...totals, allocated: salary - remaining, remaining };
-}
 
 const pctOf = (part: number, whole: number) =>
   whole > 0 ? Math.round((part / whole) * 100) : 0;
@@ -94,7 +77,7 @@ export default function DashboardPage() {
 
   const salary = profile.data?.monthlySalary ?? 0;
   const activeRules = rules.data?.items.filter((r) => r.active) ?? [];
-  const split = partition(salary, activeRules);
+  const split = planSplit(salary, activeRules);
   const payDay = profile.data?.expectedPayDay;
   const funded =
     (account.data?.balance ?? 0) >= split.allocated && split.allocated > 0;
@@ -349,7 +332,7 @@ function Gauge({
   split,
 }: {
   salary: number;
-  split: ReturnType<typeof partition>;
+  split: ReturnType<typeof planSplit>;
 }) {
   const w = pctOf(split.wallet, salary);
   const b = pctOf(split.beneficiary, salary);

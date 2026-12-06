@@ -68,6 +68,7 @@ export interface Bank {
 
 export interface Rule {
   id: string;
+  name: string | null;
   method: RuleMethod;
   value: number;
   priority: number;
