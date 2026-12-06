@@ -6,8 +6,9 @@ user defines, every pay cycle, with a double-entry record of every kobo that mov
 > Example: salary ₦600,000 with rules _10% → Savings_, _₦100,000 → Mum_, _₦50,000 → Brother_, _₦200,000 → Rent wallet_.
 > When the salary lands, PaySplit sends ₦60,000, ₦100,000, ₦50,000 and ₦200,000, and ₦190,000 stays in the salary account.
 
-- **Live app:** _added after deployment_
-- **API docs (OpenAPI / Swagger UI):** `<api-url>/api/docs`
+- **Live app:** https://paysplit-three.vercel.app (admin console: https://paysplit-three.vercel.app/admin/login)
+- **API:** https://paysplit-api-1mb7.onrender.com (free tier, so the first request after 15 idle minutes takes up to a minute)
+- **API docs (OpenAPI / Swagger UI):** https://paysplit-api-1mb7.onrender.com/api/docs
 - **Demo video:** _added after recording_
 - **Tool choices and why:** [docs/tool-choices.md](docs/tool-choices.md)
 
