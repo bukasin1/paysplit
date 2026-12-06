@@ -5,6 +5,7 @@ import { AuthenticationModule } from '@nestjs/authentication';
 import { DrizzleModule } from '@nestjs/drizzle';
 import { TerminusModule } from '@nestjs/terminus';
 import { minutes, normalizeIp, ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { SentryGlobalFilter, SentryModule } from '@sentry/nestjs/setup';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { AdminModule } from './admin/admin.module.js';
 import { AuthModule } from './auth/auth.module.js';
@@ -26,6 +27,7 @@ import { ProvidersModule } from './providers/providers.module.js';
 
 @Module({
   imports: [
+    SentryModule.forRoot(),
     ConfigModule.forRoot({
       isGlobal: true,
       validate: (config) => envSchema.parse(config),
@@ -78,6 +80,8 @@ import { ProvidersModule } from './providers/providers.module.js';
   providers: [
     { provide: APP_PIPE, useClass: StandardSchemaValidationPipe },
     { provide: APP_GUARD, useClass: ThrottlerGuard },
+    // Reports unexpected errors (not 4xx HttpExceptions) to Sentry; a no-op without SENTRY_DSN.
+    { provide: APP_FILTER, useClass: SentryGlobalFilter },
     { provide: APP_FILTER, useClass: ProviderErrorFilter },
   ],
 })

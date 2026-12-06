@@ -1,4 +1,5 @@
 import { Logger } from '@nestjs/common';
+import * as Sentry from '@sentry/nestjs';
 import { PgBoss } from 'pg-boss';
 import type { JobHandler, JobQueue, PublishOptions } from '../job-queue.js';
 
@@ -35,6 +36,7 @@ export class PgBossJobQueue implements JobQueue {
           await handler(job.data);
         } catch (error) {
           this.logger.warn(`Job ${queue}/${job.id} failed: ${(error as Error).message}`);
+          Sentry.captureException(error, { tags: { queue } });
           throw error;
         }
       }

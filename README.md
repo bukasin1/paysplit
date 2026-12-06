@@ -104,6 +104,15 @@ the env enum (for example `JOB_QUEUE=bullmq`). Nothing else changes.
 - Full BVN/NIN numbers are never stored; only a masked value is kept.
 - Provider failures map to HTTP 502 with a safe message; the raw provider response is only logged.
 
+### Observability
+
+- **Structured logs:** the API logs JSON in production (Render keeps them). Every request gets one line with method,
+  path, status, duration, user ID and an `x-request-id`, which is also returned to the client.
+- **Error tracking:** Sentry on the API (`SENTRY_DSN`) and the web app (`NEXT_PUBLIC_SENTRY_DSN`). It reports
+  unexpected errors, provider failures and failed background jobs, never 4xx responses. Request bodies and cookies
+  are never sent, because they can hold BVNs, NINs, selfies and passwords.
+- **Health checks:** `GET /health` (process up, used by Render) and `GET /ready` (database reachable).
+
 ## Running locally
 
 Requirements: Node.js 22+, pnpm 8 (`corepack enable`), Docker.

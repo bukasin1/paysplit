@@ -55,6 +55,8 @@ services:
         sync: false
       - key: EMAIL_FROM
         sync: false
+      - key: SENTRY_DSN
+        sync: false
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD

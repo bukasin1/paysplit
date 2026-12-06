@@ -38,6 +38,8 @@ export const envSchema = z.object({
   BREVO_API_KEY: optional,
   EMAIL_FROM: z.string().default('PaySplit <no-reply@paysplit.app>'),
 
+  SENTRY_DSN: optional,
+
   JOB_QUEUE: z.enum(['pg-boss']).default('pg-boss'),
 
   ADMIN_EMAIL: optional,

@@ -1,4 +1,5 @@
 import { type ArgumentsHost, Catch, type ExceptionFilter, Logger } from '@nestjs/common';
+import * as Sentry from '@sentry/nestjs';
 import type { Response } from 'express';
 import { ProviderError } from '../providers/provider-error.js';
 
@@ -9,6 +10,7 @@ export class ProviderErrorFilter implements ExceptionFilter {
 
   catch(error: ProviderError, host: ArgumentsHost) {
     this.logger.error(error.message);
+    Sentry.captureException(error);
     host.switchToHttp().getResponse<Response>().status(502).json({
       statusCode: 502,
       error: 'Bad Gateway',
