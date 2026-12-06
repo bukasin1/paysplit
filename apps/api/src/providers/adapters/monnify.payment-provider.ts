@@ -20,6 +20,8 @@ export interface MonnifyConfig {
   contractCode: string;
   /** Disbursement wallet that funds outgoing transfers. */
   walletAccountNumber: string;
+  /** Sandbox only: name returned when the sandbox name enquiry rejects an account (it rejects every account). */
+  sandboxAccountName?: string;
 }
 
 interface MonnifyResponse<T> {
@@ -83,9 +85,13 @@ export class MonnifyPaymentProvider implements PaymentProvider {
       );
       return account.accountName || null;
     } catch (error) {
-      if (error instanceof MonnifyError && error.httpStatus < 500) return null;
+      if (error instanceof MonnifyError && error.httpStatus < 500) return this.sandboxAccountName() ?? null;
       throw error;
     }
+  }
+
+  private sandboxAccountName() {
+    return this.config.baseUrl.includes('sandbox') ? this.config.sandboxAccountName : undefined;
   }
 
   async createSalaryAccount(input: CreateSalaryAccountInput): Promise<SalaryAccountDetails> {

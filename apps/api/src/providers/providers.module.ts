@@ -60,6 +60,7 @@ function required(config: Config, ...keys: (keyof Env)[]): string[] {
           secretKey,
           contractCode,
           walletAccountNumber,
+          sandboxAccountName: config.get('MONNIFY_SANDBOX_ACCOUNT_NAME'),
         });
       },
     },

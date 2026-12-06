@@ -1,5 +1,5 @@
 import { createHmac } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { MonnifyPaymentProvider } from './monnify.payment-provider.js';
 
 const monnify = new MonnifyPaymentProvider({
@@ -71,5 +71,38 @@ describe('MonnifyPaymentProvider webhooks', () => {
     });
     expect(monnify.parseWebhook({ eventType: 'SETTLEMENT', eventData: {} })).toBeNull();
     expect(monnify.parseWebhook(null)).toBeNull();
+  });
+});
+
+describe('MonnifyPaymentProvider account lookup', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const lookup = (baseUrl: string, sandboxAccountName?: string) => {
+    const reply = (status: number, json: unknown) => new Response(JSON.stringify(json), { status });
+    vi.stubGlobal(
+      'fetch',
+      vi
+        .fn()
+        .mockResolvedValueOnce(reply(200, { responseBody: { accessToken: 't', expiresIn: 3600 } }))
+        .mockResolvedValueOnce(reply(404, { responseMessage: 'Invalid account details supplied' })),
+    );
+    const provider = new MonnifyPaymentProvider({
+      baseUrl,
+      apiKey: 'key',
+      secretKey: 'secret',
+      contractCode: '123',
+      walletAccountNumber: '0000000000',
+      sandboxAccountName,
+    });
+    return provider.resolveAccount('058', '0123456789');
+  };
+
+  it('returns null for an unknown account', async () => {
+    await expect(lookup('https://sandbox.monnify.com')).resolves.toBeNull();
+  });
+
+  it('uses the sandbox fallback name only on the sandbox', async () => {
+    await expect(lookup('https://sandbox.monnify.com', 'John Doe')).resolves.toBe('John Doe');
+    await expect(lookup('https://api.monnify.com', 'John Doe')).resolves.toBeNull();
   });
 });

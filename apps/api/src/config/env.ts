@@ -16,6 +16,7 @@ export const envSchema = z.object({
   MONNIFY_SECRET_KEY: optional,
   MONNIFY_CONTRACT_CODE: optional,
   MONNIFY_WALLET_ACCOUNT_NUMBER: optional,
+  MONNIFY_SANDBOX_ACCOUNT_NAME: optional,
   PAYSTACK_BASE_URL: z.url().default('https://api.paystack.co'),
   PAYSTACK_SECRET_KEY: optional,
   PAYSTACK_DEDICATED_ACCOUNT_BANK: z.string().min(1).default('test-bank'),
