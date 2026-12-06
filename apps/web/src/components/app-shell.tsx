@@ -39,7 +39,7 @@ export function AppShell({
   return (
     <div className="min-h-screen bg-surface">
       <header className="no-print sticky top-0 z-30 border-b border-gray-200 bg-white">
-        <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+        <div className="flex h-16 items-center justify-between gap-4 px-4 sm:px-9">
           <div className="flex items-center gap-2">
             <button
               type="button"
@@ -50,23 +50,25 @@ export function AppShell({
               {mobileOpen ? <X className="size-5" /> : <Menu className="size-5" />}
             </button>
             <Logo href={home} />
-            {badge && <span className="rounded-md bg-gray-900 px-1.5 py-0.5 text-[10px] font-semibold text-white">{badge}</span>}
+            {badge && (
+              <span className="rounded-md bg-gray-900 px-1.5 py-0.5 text-[10px] font-semibold text-white">{badge}</span>
+            )}
           </div>
-          <nav className="hidden items-center gap-1 md:flex">
+          <nav className="hidden h-16 items-stretch md:flex">
             {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}
                 className={clsx(
-                  'rounded-lg px-3 py-2 text-sm font-medium transition-colors',
-                  active(item.href) ? 'bg-brand-50 text-brand-600' : 'text-gray-600 hover:text-gray-900',
+                  'flex items-center border-b-2 px-3 text-sm text-[#171918] transition-colors',
+                  active(item.href) ? 'border-brand-500 font-semibold' : 'border-transparent hover:text-brand-500',
                 )}
               >
                 {item.label}
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-3">
             {!badge && <NotificationsBell />}
             <AvatarMenu me={me} items={menu} />
           </div>
@@ -78,7 +80,10 @@ export function AppShell({
                 key={item.href}
                 href={item.href}
                 onClick={() => setMobileOpen(false)}
-                className={clsx('block rounded-lg px-3 py-2.5 text-sm', active(item.href) ? 'bg-brand-50 text-brand-600' : 'text-gray-700')}
+                className={clsx(
+                  'block rounded-lg px-3 py-2.5 text-sm',
+                  active(item.href) ? 'bg-brand-50 text-brand-600' : 'text-gray-700',
+                )}
               >
                 {item.label}
               </Link>
@@ -86,7 +91,7 @@ export function AppShell({
           </nav>
         )}
       </header>
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6">{children}</main>
+      <main className="mx-auto max-w-[1440px] px-4 py-8 sm:px-9">{children}</main>
     </div>
   );
 }
@@ -108,12 +113,14 @@ function AvatarMenu({ me, items }: { me: Me; items: NavItem[] }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1 rounded-full p-1 hover:bg-gray-100"
+        className="flex h-10 items-center gap-2 rounded-xl border border-[#e4e4e4] px-3 text-sm text-[#171918] hover:bg-gray-50"
         aria-label="Account menu"
+        aria-expanded={open}
       >
-        <span className="flex size-8 items-center justify-center rounded-full bg-brand-500 text-xs font-semibold text-white">
+        <span className="flex size-6 items-center justify-center rounded-full bg-brand-500 text-[10px] font-semibold text-white">
           {initials(me)}
         </span>
+        <span className="hidden sm:inline">{me.firstName}</span>
         <ChevronDown className="size-4 text-gray-500" />
       </button>
       {open && (

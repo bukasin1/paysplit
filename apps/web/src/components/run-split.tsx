@@ -10,7 +10,13 @@ import { toast } from './toast';
 import { Button, ErrorState, FormError, Loading, Modal, StatusBadge } from './ui';
 
 /** "Run split now": shows exactly what will move, then runs once per click (retries reuse the key). */
-export function RunSplitButton({ variant = 'primary' }: { variant?: 'primary' | 'dark' }) {
+export function RunSplitButton({
+  variant = 'primary',
+  className,
+}: {
+  variant?: 'primary' | 'dark';
+  className?: string;
+}) {
   const [open, setOpen] = useState(false);
   const [key, setKey] = useState('');
   const client = useQueryClient();
@@ -34,6 +40,7 @@ export function RunSplitButton({ variant = 'primary' }: { variant?: 'primary' | 
     <>
       <Button
         variant={variant}
+        className={className}
         onClick={() => {
           setKey(newIdempotencyKey());
           run.reset();
@@ -42,7 +49,12 @@ export function RunSplitButton({ variant = 'primary' }: { variant?: 'primary' | 
       >
         <Play className="size-4" /> Run split now
       </Button>
-      <Modal open={open} onClose={() => setOpen(false)} title="Run your split now" description="Here's what will move from your salary account.">
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Run your split now"
+        description="Here's what will move from your salary account."
+      >
         {preview.isPending ? (
           <Loading />
         ) : preview.error ? (
@@ -62,7 +74,8 @@ export function RunSplitButton({ variant = 'primary' }: { variant?: 'primary' | 
                     <div>
                       <p className="font-medium text-gray-900">{item.destinationName}</p>
                       <p className="text-xs text-gray-500">
-                        Priority {item.priority} · {item.method === 'fixed' ? formatNaira(item.value) : formatPercent(item.value)}
+                        Priority {item.priority} ·{' '}
+                        {item.method === 'fixed' ? formatNaira(item.value) : formatPercent(item.value)}
                       </p>
                     </div>
                     <div className="text-right">

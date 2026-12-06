@@ -37,3 +37,13 @@ same spacing.
 | Layout | "Configure your Salary Partitions" modal over a dimmed dashboard | Same modal, on its own page under the setup top bar | The dashboard's figures come from the wallets and rules this modal creates, so it would sit behind the modal empty. |
 | Steps | Income, Link Account (debit card or direct debit), Wallets, Recipients, Rules | Income, Wallets, Recipients, Rules | Money arrives through the salary account (PRD), not a linked card. The salary account details are shown at the top of the modal instead. |
 | Footer | "Skip" and "Next" | "Skip setup"/"Back" and "Skip this step"/"Go to dashboard"; each form keeps its own save button | Saving moves to the next step, so a separate "Next" would duplicate it. Every step can be skipped and finished later from the dashboard. |
+
+## Dashboard
+
+| Part | Figma | Build | Why |
+|---|---|---|---|
+| Top bar | Tabs, search, notifications, profile | Same, without the search button | There is no app-wide search in the PRD; the transactions page has its own search. |
+| Hero cards | Three notification cards | The three latest real notifications, or an "all caught up" card | Uses data the app already has instead of placeholder text. |
+| Hero actions | "Export" and "Create Wallet" | Same, plus "Run split now" | The PRD lets a user start a split by hand; it shows exactly what will move before running. |
+| Cash flow chart | Bars per period with a date-range picker | Bars for the last six months (wallets vs beneficiaries), with a hover breakdown | Salary arrives monthly, so monthly bars carry the signal; a custom range adds little for one salary a month. |
+| Fund status | "Unavailable" badge | "Available" when the salary account holds enough for the active rules, otherwise "Unavailable" | Gives the badge a concrete meaning. |

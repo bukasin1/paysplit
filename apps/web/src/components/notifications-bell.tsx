@@ -38,11 +38,11 @@ export function NotificationsBell() {
         type="button"
         aria-label={`Notifications${unread ? ` (${unread} unread)` : ''}`}
         onClick={() => setOpen((v) => !v)}
-        className="relative rounded-full p-2 text-gray-600 hover:bg-gray-100"
+        className="relative flex size-10 items-center justify-center rounded-xl border border-[#e4e4e4] text-[#171918] hover:bg-gray-50"
       >
         <Bell className="size-5" />
         {unread > 0 && (
-          <span className="absolute top-1 right-1 flex size-4 items-center justify-center rounded-full bg-danger text-[10px] font-semibold text-white">
+          <span className="absolute -top-1.5 -right-1.5 flex size-4 items-center justify-center rounded-full bg-danger text-[10px] font-semibold text-white">
             {unread > 9 ? '9+' : unread}
           </span>
         )}
@@ -52,20 +52,29 @@ export function NotificationsBell() {
           <div className="flex items-center justify-between border-b border-gray-100 px-4 py-3">
             <p className="font-semibold text-gray-900">Notifications</p>
             {unread > 0 && (
-              <button type="button" className="text-xs text-brand-500 hover:underline" onClick={() => markRead.mutate(undefined)}>
+              <button
+                type="button"
+                className="text-xs text-brand-500 hover:underline"
+                onClick={() => markRead.mutate(undefined)}
+              >
                 Mark all as read
               </button>
             )}
           </div>
           <div className="max-h-96 overflow-y-auto">
             {!data?.items.length ? (
-              <EmptyState title="You're all caught up" body="Salary arrivals, splits and transfers will show up here." />
+              <EmptyState
+                title="You're all caught up"
+                body="Salary arrivals, splits and transfers will show up here."
+              />
             ) : (
               data.items.map((n) => {
                 const body = (
                   <>
                     <div className="flex items-start justify-between gap-2">
-                      <p className={clsx('text-sm', n.readAt ? 'text-gray-700' : 'font-semibold text-gray-900')}>{n.title}</p>
+                      <p className={clsx('text-sm', n.readAt ? 'text-gray-700' : 'font-semibold text-gray-900')}>
+                        {n.title}
+                      </p>
                       {!n.readAt && <span className="mt-1.5 size-2 shrink-0 rounded-full bg-brand-500" />}
                     </div>
                     <p className="mt-0.5 text-xs text-gray-500">{n.body}</p>
