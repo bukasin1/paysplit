@@ -1,14 +1,17 @@
 import { Global, Inject, Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
-import { DojahKycProvider } from './dojah.kyc-provider.js';
-import { BrevoEmailProvider, LogEmailProvider } from './email.adapters.js';
 import { EMAIL_PROVIDER } from './email-provider.js';
 import { JOB_QUEUE } from './job-queue.js';
 import { KYC_PROVIDER } from './kyc-provider.js';
-import { MonnifyPaymentProvider } from './monnify.payment-provider.js';
 import { PAYMENT_PROVIDER } from './payment-provider.js';
-import { PgBossJobQueue } from './pg-boss.job-queue.js';
+import {
+  BrevoEmailProvider,
+  LogEmailProvider,
+  DojahKycProvider,
+  MonnifyPaymentProvider,
+  PgBossJobQueue,
+} from './adapters/index.js';
 
 // The only place that knows which vendor backs each port. Swapping a provider =
 // add an adapter + a case here + an env value.

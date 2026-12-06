@@ -1,5 +1,5 @@
-import { ProviderError } from './provider-error.js';
-import type { IdentityRecord, IdType, KycProvider, SelfieResult } from './kyc-provider.js';
+import { ProviderError } from '../provider-error.js';
+import type { IdentityRecord, IdType, KycProvider, SelfieResult } from '../kyc-provider.js';
 
 interface DojahEntity {
   first_name?: string;

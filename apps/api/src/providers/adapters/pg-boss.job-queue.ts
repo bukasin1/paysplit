@@ -1,6 +1,6 @@
 import { Logger } from '@nestjs/common';
 import { PgBoss } from 'pg-boss';
-import type { JobHandler, JobQueue, PublishOptions } from './job-queue.js';
+import type { JobHandler, JobQueue, PublishOptions } from '../job-queue.js';
 
 /** JobQueue on pg-boss: jobs live in the same Postgres, no extra infrastructure. */
 export class PgBossJobQueue implements JobQueue {

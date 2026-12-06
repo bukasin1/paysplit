@@ -7,7 +7,7 @@ import type { Database } from '../database/database.js';
 import { ledgerTransactions, payins, salaryAccounts, webhookEvents } from '../database/schema.js';
 import { LedgerService } from '../ledger/ledger.service.js';
 import type { JobQueue } from '../providers/job-queue.js';
-import { MonnifyPaymentProvider } from '../providers/monnify.payment-provider.js';
+import { MonnifyPaymentProvider } from '../providers/adapters/monnify.payment-provider.js';
 import { PaymentWebhooksService } from './payment-webhooks.service.js';
 import { PayinsService } from './payins.service.js';
 import { TransfersService } from './transfers.service.js';

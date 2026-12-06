@@ -10,8 +10,8 @@ import type {
   TestPayinInput,
   TransferInput,
   TransferResult,
-} from './payment-provider.js';
-import { ProviderError } from './provider-error.js';
+} from '../payment-provider.js';
+import { ProviderError } from '../provider-error.js';
 
 export interface MonnifyConfig {
   baseUrl: string;

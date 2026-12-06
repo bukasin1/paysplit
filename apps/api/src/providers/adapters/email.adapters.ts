@@ -1,5 +1,5 @@
 import { Logger } from '@nestjs/common';
-import type { EmailMessage, EmailProvider } from './email-provider.js';
+import type { EmailMessage, EmailProvider } from '../email-provider.js';
 
 /** Brevo transactional email (https://developers.brevo.com/reference/sendtransacemail). */
 export class BrevoEmailProvider implements EmailProvider {
