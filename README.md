@@ -52,8 +52,9 @@ The API has one NestJS module per feature (`auth`, `kyc`, `wallets`, `beneficiar
 
 ### Swappable providers
 
-Every external dependency sits behind a small interface in `apps/api/src/providers/`. The split engine, ledger and
-scheduler only see the interface; an environment variable picks the adapter.
+Every external dependency sits behind a small interface in `apps/api/src/providers/`, with the vendor adapters in
+`apps/api/src/providers/adapters/`. The split engine, ledger and scheduler only see the interface; an environment
+variable picks the adapter.
 
 | Port              | Interface file        | Adapter today          | Swap example        |
 | ----------------- | --------------------- | ---------------------- | ------------------- |
@@ -108,7 +109,8 @@ Requirements: Node.js 22+, pnpm 8 (`corepack enable`), Docker.
 ```bash
 pnpm install
 pnpm db:up                                  # Postgres 17 on localhost:5433
-cp apps/api/.env.example apps/api/.env      # then fill in the provider keys below
+cp apps/api/.env.example apps/api/.env      # every variable is listed and explained there
+cp apps/web/.env.example apps/web/.env.local
 pnpm --filter @paysplit/shared build
 pnpm --filter @paysplit/api db:migrate
 pnpm dev                                    # API on :4000, web on :3000
@@ -120,6 +122,8 @@ Without provider keys the app still starts in development (it warns), sign-up an
 API log (`EMAIL_PROVIDER=log`). KYC, bank lookup, salary accounts and transfers need sandbox keys.
 
 ### Environment variables (API)
+
+`apps/api/.env.example` lists every variable with its default and where to get each key. Summary:
 
 | Variable                                   | Required        | Notes                                                              |
 | ------------------------------------------ | --------------- | ------------------------------------------------------------------ |

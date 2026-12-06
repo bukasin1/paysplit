@@ -1,6 +1,7 @@
 import { z } from 'zod';
 
-const optional = z.string().min(1).optional();
+// Blank values (`KEY=` in .env) count as unset.
+const optional = z.preprocess((v) => (v === '' ? undefined : v), z.string().min(1).optional());
 
 export const envSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
