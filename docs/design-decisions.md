@@ -27,4 +27,13 @@ same spacing.
 | Region choice | Two selectable cards: Nigeria Identity, International ID | Both cards are shown; the one matching the user's country is selected, with a "Change country" link | The PRD routes KYC by region, so the country decides the provider. Letting a user in Ghana pick BVN would only fail at the provider. |
 | International ID | Document type tabs and an upload box in our own page | "Submit for verification" opens the provider's secure page (Didit) for the document photo and liveness, then returns here | The hosted page captures the document and liveness check itself. Uploading the document to our server first would mean storing ID images we never need. |
 | Biometrics Liveness | Camera preview and "Take shot" | Same, plus "Upload a photo" if the camera is blocked, and a re-enter-ID field after a reload | We only store the ID number masked, so after a reload the user types it again. Without an upload fallback, users with no camera access would be stuck. |
+| "Skip step" | Shown on each KYC step | Not shown | The PRD requires approved KYC before a salary account or any money features, so skipping would only lead to a locked dashboard. |
 | Results | "Identity Approved" modal | Same, plus "under review" and "couldn't verify" states with a status re-check | Every provider outcome needs a clear next step. |
+
+## Setup checklist
+
+| Screen | Figma | Build | Why |
+|---|---|---|---|
+| Layout | "Configure your Salary Partitions" modal over a dimmed dashboard | Same modal, on its own page under the setup top bar | The dashboard's figures come from the wallets and rules this modal creates, so it would sit behind the modal empty. |
+| Steps | Income, Link Account (debit card or direct debit), Wallets, Recipients, Rules | Income, Wallets, Recipients, Rules | Money arrives through the salary account (PRD), not a linked card. The salary account details are shown at the top of the modal instead. |
+| Footer | "Skip" and "Next" | "Skip setup"/"Back" and "Skip this step"/"Go to dashboard"; each form keeps its own save button | Saving moves to the next step, so a separate "Next" would duplicate it. Every step can be skipped and finished later from the dashboard. |

@@ -1,138 +1,161 @@
 'use client';
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { clsx } from 'clsx';
 import { Banknote, Landmark, PiggyBank, Split, Users } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { BeneficiaryForm, RuleForm, WalletForm } from '@/components/forms';
+import { tallButton, tallField } from '@/components/auth-form';
 import { SetupGate } from '@/components/guards';
-import { SETUP_STEPS, Stepper } from '@/components/stepper';
-import { Button, Card, Field, FormError, Input, Select } from '@/components/ui';
+import { Button, ErrorState, Field, FormError, Input, Loading, Select } from '@/components/ui';
 import { api } from '@/lib/api';
 import { toKobo } from '@paysplit/shared';
 import { formatNaira, formatPercent, ordinal } from '@/lib/format';
 import type { Beneficiary, Profile, RuleList, SalaryAccount, Wallet } from '@/lib/types';
 
 const STEPS = [
-  {
-    title: 'Tell us about your income',
-    body: 'Used to preview your splits. Actual splits always use the salary that arrives.',
-    icon: Banknote,
-  },
-  {
-    title: 'Create your first wallet',
-    body: 'Wallets ring-fence money inside PaySplit for goals like rent or emergencies.',
-    icon: PiggyBank,
-  },
-  {
-    title: 'Add someone you send money to',
-    body: 'We confirm the account name with their bank before saving.',
-    icon: Users,
-  },
-  {
-    title: 'Set your split rules',
-    body: 'Decide how much of each salary goes to each wallet and recipient.',
-    icon: Split,
-  },
+  { label: 'Income', sub: 'Salary Info', title: 'Salary Income Source', icon: Banknote },
+  { label: 'Wallets', sub: 'Savings Pocket', title: 'Create your first wallet', icon: PiggyBank },
+  { label: 'Recipients', sub: 'Beneficiary', title: 'Add someone you send money to', icon: Users },
+  { label: 'Rules', sub: 'Split Strategy', title: 'Set your split rules', icon: Split },
 ];
 
 export default function SetupPage() {
   return <SetupGate step="/setup">{() => <SetupWizard />}</SetupGate>;
 }
 
+/** Figma "Configure your Salary Partitions": a centred modal that walks through income, wallets, recipients and rules. */
 function SetupWizard() {
   const router = useRouter();
   const [step, setStep] = useState(0);
-  const account = useQuery({
-    queryKey: ['salary-account'],
-    queryFn: () => api<SalaryAccount>('/salary-account'),
-  });
-  const profile = useQuery({
-    queryKey: ['profile'],
-    queryFn: () => api<Profile>('/me/profile'),
-  });
-  const wallets = useQuery({
-    queryKey: ['wallets'],
-    queryFn: () => api<{ items: Wallet[] }>('/wallets'),
-  });
-  const beneficiaries = useQuery({
-    queryKey: ['beneficiaries'],
-    queryFn: () => api<Beneficiary[]>('/beneficiaries'),
-  });
-  const rules = useQuery({
-    queryKey: ['rules'],
-    queryFn: () => api<RuleList>('/rules'),
-  });
+  const account = useQuery({ queryKey: ['salary-account'], queryFn: () => api<SalaryAccount>('/salary-account') });
+  const profile = useQuery({ queryKey: ['profile'], queryFn: () => api<Profile>('/me/profile') });
+  const wallets = useQuery({ queryKey: ['wallets'], queryFn: () => api<{ items: Wallet[] }>('/wallets') });
+  const beneficiaries = useQuery({ queryKey: ['beneficiaries'], queryFn: () => api<Beneficiary[]>('/beneficiaries') });
+  const rules = useQuery({ queryKey: ['rules'], queryFn: () => api<RuleList>('/rules') });
 
   const done = () => router.replace('/dashboard');
-  const { title, body, icon: Icon } = STEPS[step];
   const last = STEPS.length - 1;
   const created =
-    step === 0
-      ? undefined
-      : step === 1
-        ? wallets.data?.items.map((w) => w.name)
-        : step === 2
-          ? beneficiaries.data?.map((b) => b.nickname || b.accountName)
-          : rules.data?.items.map(
+    step === 1
+      ? wallets.data?.items.map((w) => w.name)
+      : step === 2
+        ? beneficiaries.data?.map((b) => b.nickname || b.accountName)
+        : step === 3
+          ? rules.data?.items.map(
               (r) => `${r.destination.name}: ${r.method === 'fixed' ? formatNaira(r.value) : formatPercent(r.value)}`,
-            );
+            )
+          : undefined;
 
   return (
-    <>
-      <Stepper steps={SETUP_STEPS} current={step + 1} />
-      {account.data && (
-        <Card className="mb-6 flex items-center gap-4 border-brand-200 bg-brand-50 p-5">
-          <Landmark className="size-8 shrink-0 text-brand-500" />
-          <div className="text-sm">
-            <p className="font-medium text-gray-900">Your salary account is ready</p>
-            <p className="text-gray-600">
-              Ask your employer to pay into{' '}
-              <span className="font-semibold text-gray-900">
-                {account.data.accountNumber} · {account.data.bankName}
-              </span>
-            </p>
-          </div>
-        </Card>
-      )}
-      <div className="mb-6 flex items-start gap-3">
-        <div className="rounded-xl bg-brand-50 p-2.5 text-brand-500">
-          <Icon className="size-5" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold text-gray-900">{title}</h1>
-          <p className="mt-1 text-sm text-gray-500">{body}</p>
-        </div>
-      </div>
+    <div className="flex justify-center py-4 sm:py-10">
+      <section
+        aria-labelledby="setup-title"
+        className="w-full max-w-[678px] overflow-hidden rounded-[20px] bg-white shadow-[0_20px_24px_-4px_rgb(16_24_40/0.08),0_8px_8px_-4px_rgb(16_24_40/0.03)]"
+      >
+        <header className="bg-linear-to-b from-[#eef0f3] to-white px-5 pt-8 pb-2 text-center sm:px-6">
+          <h1 id="setup-title" className="text-2xl font-medium text-[#171918]">
+            Configure your Salary Partitions
+          </h1>
+          <p className="mt-1 text-sm text-[#475466]">
+            Complete {STEPS.length} steps to activate automated payroll distribution.
+          </p>
+          <ol className="mt-6 grid grid-cols-4">
+            {STEPS.map(({ label, sub, icon: Icon }, i) => (
+              <li
+                key={label}
+                aria-current={i === step ? 'step' : undefined}
+                className="relative flex flex-col items-center"
+              >
+                {i > 0 && (
+                  <span
+                    aria-hidden
+                    className={clsx(
+                      'absolute top-6 right-1/2 h-0.5 w-full -translate-y-1/2',
+                      i <= step ? 'bg-brand-500' : 'bg-[#eaecf0]',
+                    )}
+                  />
+                )}
+                <button
+                  type="button"
+                  onClick={() => setStep(i)}
+                  aria-label={`${label}: ${sub}`}
+                  className={clsx(
+                    'relative flex size-12 items-center justify-center rounded-xl border',
+                    i === step
+                      ? 'border-brand-200 bg-brand-100 text-brand-600'
+                      : i < step
+                        ? 'border-brand-100 bg-brand-50 text-brand-500'
+                        : 'border-[#eaecf0] bg-white text-[#98a2b3]',
+                  )}
+                >
+                  <Icon className="size-5" />
+                </button>
+                <span className={clsx('mt-2 text-sm sm:text-base', i === step ? 'text-[#171918]' : 'text-[#667084]')}>
+                  {label}
+                </span>
+                <span className="hidden text-xs text-[#667084] sm:block">{sub}</span>
+              </li>
+            ))}
+          </ol>
+        </header>
 
-      {!!created?.length && (
-        <div className="mb-4 flex flex-wrap gap-2">
-          {created.map((name) => (
-            <span key={name} className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
-              ✓ {name}
-            </span>
-          ))}
+        <div className="space-y-4 px-5 py-6 sm:px-6">
+          {account.data && (
+            <div className="flex items-center gap-3 rounded-xl border border-brand-100 bg-brand-50 p-4 text-sm">
+              <Landmark className="size-6 shrink-0 text-brand-500" />
+              <p className="text-[#344053]">
+                Salary account ready: ask your employer to pay into{' '}
+                <span className="font-semibold text-[#171918]">
+                  {account.data.accountNumber} · {account.data.bankName}
+                </span>
+              </p>
+            </div>
+          )}
+          <h2 className="text-lg font-medium text-[#171918]">{STEPS[step].title}</h2>
+          {!!created?.length && (
+            <div className="flex flex-wrap gap-2">
+              {created.map((name) => (
+                <span key={name} className="rounded-full bg-green-50 px-3 py-1 text-xs font-medium text-green-700">
+                  ✓ {name}
+                </span>
+              ))}
+            </div>
+          )}
+          {step === 0 &&
+            (profile.data ? (
+              <IncomeForm profile={profile.data} onDone={() => setStep(1)} />
+            ) : profile.error ? (
+              <ErrorState error={profile.error} retry={() => profile.refetch()} />
+            ) : (
+              <Loading />
+            ))}
+          {step === 1 && <WalletForm key={wallets.data?.items.length} onDone={() => setStep(2)} />}
+          {step === 2 && <BeneficiaryForm key={beneficiaries.data?.length} onDone={() => setStep(3)} />}
+          {step === 3 && (
+            <RuleForm key={rules.data?.items.length} salary={profile.data?.monthlySalary} onDone={() => {}} />
+          )}
         </div>
-      )}
 
-      <Card className="p-6">
-        {step === 0 && profile.data && <IncomeForm profile={profile.data} onDone={() => setStep(1)} />}
-        {step === 1 && <WalletForm key={wallets.data?.items.length} onDone={() => setStep(2)} />}
-        {step === 2 && <BeneficiaryForm key={beneficiaries.data?.length} onDone={() => setStep(3)} />}
-        {step === 3 && (
-          <RuleForm key={rules.data?.items.length} salary={profile.data?.monthlySalary} onDone={() => {}} />
-        )}
-      </Card>
-
-      <div className="mt-6 flex justify-between">
-        <Button variant="ghost" onClick={step === 0 ? done : () => setStep(step - 1)}>
-          {step === 0 ? 'Skip setup' : 'Back'}
-        </Button>
-        <Button variant="outline" onClick={step === last ? done : () => setStep(step + 1)}>
-          {step === last ? 'Go to dashboard' : 'Skip this step'}
-        </Button>
-      </div>
-    </>
+        <footer className="flex gap-3 border-t border-[#eaecf0] px-5 py-6 sm:px-6">
+          <Button
+            variant="outline"
+            className="h-15 flex-1 text-base"
+            onClick={step === 0 ? done : () => setStep(step - 1)}
+          >
+            {step === 0 ? 'Skip setup' : 'Back'}
+          </Button>
+          <Button
+            variant={step === last ? 'primary' : 'outline'}
+            className="h-15 flex-1 text-base"
+            onClick={step === last ? done : () => setStep(step + 1)}
+          >
+            {step === last ? 'Go to dashboard' : 'Skip this step'}
+          </Button>
+        </footer>
+      </section>
+    </div>
   );
 }
 
@@ -172,6 +195,7 @@ function IncomeForm({ profile, onDone }: { profile: Profile; onDone: () => void 
         {(id) => (
           <Input
             id={id}
+            className={tallField}
             autoComplete="organization"
             placeholder="Acme Ltd"
             value={employerName}
@@ -184,6 +208,7 @@ function IncomeForm({ profile, onDone }: { profile: Profile; onDone: () => void 
           {(id) => (
             <Input
               id={id}
+              className={tallField}
               inputMode="decimal"
               placeholder="600,000"
               value={salary}
@@ -193,7 +218,7 @@ function IncomeForm({ profile, onDone }: { profile: Profile; onDone: () => void 
         </Field>
         <Field label="Usual pay day">
           {(id) => (
-            <Select id={id} value={payDay} onChange={(e) => setPayDay(Number(e.target.value))}>
+            <Select id={id} className={tallField} value={payDay} onChange={(e) => setPayDay(Number(e.target.value))}>
               {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
                 <option key={d} value={d}>
                   {ordinal(d)}
@@ -204,7 +229,7 @@ function IncomeForm({ profile, onDone }: { profile: Profile; onDone: () => void 
         </Field>
       </div>
       <FormError error={save.error} />
-      <Button type="submit" className="w-full" disabled={!valid} loading={save.isPending}>
+      <Button type="submit" className={tallButton} disabled={!valid} loading={save.isPending}>
         Save and continue
       </Button>
     </form>
