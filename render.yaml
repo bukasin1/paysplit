@@ -27,6 +27,8 @@ services:
         sync: false
       - key: MONNIFY_WALLET_ACCOUNT_NUMBER
         sync: false
+      - key: MONNIFY_SANDBOX_ACCOUNT_NAME
+        value: John Doe
       - key: PAYSTACK_SECRET_KEY
         sync: false
       - key: PAYSTACK_DEDICATED_ACCOUNT_BANK
@@ -41,6 +43,10 @@ services:
         sync: false
       - key: DIDIT_WORKFLOW_ID
         sync: false
+      - key: KYC_PROVIDER_NIGERIA
+        value: dojah
+      - key: KYC_PROVIDER_INTERNATIONAL
+        value: didit
       - key: KYC_STRICT_NAME_MATCH
         value: 'false'
       - key: EMAIL_PROVIDER
