@@ -26,12 +26,7 @@ interface GateProps {
   children: (me: Me) => React.ReactNode;
 }
 
-function GateInner({
-  allow,
-  redirect,
-  signedOut,
-  children,
-}: GateProps) {
+function GateInner({ allow, redirect, signedOut, children }: GateProps) {
   const { data: me, isPending, error, refetch } = useMe();
   const router = useRouter();
   const pathname = usePathname();
@@ -58,11 +53,12 @@ export function CustomerGate({ children }: { children: (me: Me) => React.ReactNo
   );
 }
 
-/** Setup pages (onboarding / identity) are reachable while the matching step is outstanding. */
+/** Setup pages are reachable while their step is outstanding; Profile Basics stays editable until KYC starts. */
 export function SetupGate({ step, children }: { step: string; children: (me: Me) => React.ReactNode }) {
+  const editingProfile = (me: Me) => step === '/onboarding' && me.onboarded && me.kycStatus === 'not_started';
   return (
     <Gate
-      allow={(me) => !isAdmin(me) && (customerHome(me) === step || step === '/setup')}
+      allow={(me) => !isAdmin(me) && (customerHome(me) === step || step === '/setup' || editingProfile(me))}
       redirect={(me) => (isAdmin(me) ? '/admin/overview' : customerHome(me))}
       signedOut="/login"
     >

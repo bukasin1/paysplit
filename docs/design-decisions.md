@@ -17,3 +17,14 @@ same spacing.
 | Sign-in "Remember for 30 days" | Checkbox | Not shown | Sessions follow one server policy for a finance app: 7 days at most, ending after 1 day idle. A checkbox that changes nothing would mislead users. |
 | Welcome modal | "Go to Dashboard" and "Continue to KYC" | Only "Continue to KYC", with a note that the dashboard opens after verification | The PRD requires approved KYC before a salary account and any money features, so the dashboard is locked until then. A button that bounces back would confuse users. |
 | Wrong account type | Not designed | An admin who signs in on the customer form gets a link to the admin console | Admins have their own sign-in (PRD). |
+
+## Onboarding and KYC
+
+| Screen | Figma | Build | Why |
+|---|---|---|---|
+| Layout | "Complete KYC": step list on the left, current step on the right, inside the app shell | Same. The top bar shows only the logo and sign out; the navigation tabs appear once identity is verified | Dashboard, rules and transactions need an approved KYC (PRD), so links to them would bounce. |
+| Profile Basics | Country and phone number | Same. The dialling code follows the chosen country | Income (employer, salary, pay day) moved to the first setup-checklist step, as in Figma. It is still asked for before splits are set. |
+| Region choice | Two selectable cards: Nigeria Identity, International ID | Both cards are shown; the one matching the user's country is selected, with a "Change country" link | The PRD routes KYC by region, so the country decides the provider. Letting a user in Ghana pick BVN would only fail at the provider. |
+| International ID | Document type tabs and an upload box in our own page | "Submit for verification" opens the provider's secure page (Didit) for the document photo and liveness, then returns here | The hosted page captures the document and liveness check itself. Uploading the document to our server first would mean storing ID images we never need. |
+| Biometrics Liveness | Camera preview and "Take shot" | Same, plus "Upload a photo" if the camera is blocked, and a re-enter-ID field after a reload | We only store the ID number masked, so after a reload the user types it again. Without an upload fallback, users with no camera access would be stuck. |
+| Results | "Identity Approved" modal | Same, plus "under review" and "couldn't verify" states with a status re-check | Every provider outcome needs a clear next step. |

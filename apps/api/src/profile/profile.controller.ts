@@ -9,16 +9,17 @@ import type { Database } from '../database/database.js';
 import { users } from '../database/schema.js';
 import type { User } from '../users/user.js';
 
+/** Country and phone come first (Profile Basics); income can follow in the setup checklist. */
 export const onboardingSchema = z.object({
   country: z.string().length(2).toUpperCase(),
   phone: z
     .string()
     .trim()
     .regex(/^\+?\d{7,15}$/, 'Enter a valid phone number'),
-  employerName: z.string().trim().min(1).max(120),
+  employerName: z.string().trim().min(1).max(120).optional(),
   /** Kobo. */
-  monthlySalary: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
-  expectedPayDay: z.number().int().min(1).max(31),
+  monthlySalary: z.number().int().positive().max(Number.MAX_SAFE_INTEGER).optional(),
+  expectedPayDay: z.number().int().min(1).max(31).optional(),
 });
 export type OnboardingDto = z.infer<typeof onboardingSchema>;
 

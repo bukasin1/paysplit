@@ -16,7 +16,9 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
           >
             {i < current ? <Check className="size-4" /> : i + 1}
           </span>
-          <span className={clsx('hidden text-sm sm:block', i === current ? 'font-medium text-gray-900' : 'text-gray-500')}>
+          <span
+            className={clsx('hidden text-sm sm:block', i === current ? 'font-medium text-gray-900' : 'text-gray-500')}
+          >
             {label}
           </span>
           {i < steps.length - 1 && <span className="h-px flex-1 bg-gray-200" />}
@@ -26,4 +28,4 @@ export function Stepper({ steps, current }: { steps: string[]; current: number }
   );
 }
 
-export const SETUP_STEPS = ['Income', 'Identity', 'Wallets', 'Recipients', 'Rules'];
+export const SETUP_STEPS = ['Identity', 'Income', 'Wallets', 'Recipients', 'Rules'];

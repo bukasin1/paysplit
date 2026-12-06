@@ -1,98 +1,125 @@
 'use client';
 
 import { zodResolver } from '@hookform/resolvers/zod';
-import { toKobo } from '@paysplit/shared';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { z } from 'zod';
+import { tallButton, tallField } from '@/components/auth-form';
 import { SetupGate } from '@/components/guards';
-import { SETUP_STEPS, Stepper } from '@/components/stepper';
-import { Button, Card, Field, FormError, Input, Select } from '@/components/ui';
+import { KycShell, KycTitle } from '@/components/kyc-shell';
+import { Button, ErrorState, Field, FormError, Input, Loading, Select } from '@/components/ui';
 import { api } from '@/lib/api';
 import { COUNTRIES } from '@/lib/countries';
-import { ordinal } from '@/lib/format';
+import type { Me, Profile } from '@/lib/types';
 
 const schema = z.object({
-  country: z.string().length(2),
+  country: z.string().length(2, 'Choose your country'),
   phone: z
     .string()
     .trim()
-    .regex(/^\+?\d{7,15}$/, 'Enter a valid phone number'),
-  employerName: z.string().trim().min(1, 'Enter your employer').max(120),
-  monthlySalary: z.string().refine((v) => toKobo(v) > 0, 'Enter your monthly salary in naira'),
-  expectedPayDay: z.coerce.number().int().min(1).max(31),
+    .transform((v) => v.replace(/[\s-]/g, '').replace(/^0/, ''))
+    .pipe(z.string().regex(/^\d{6,14}$/, 'Enter a valid phone number')),
 });
 
+const dialCode = (country: string) => COUNTRIES.find((c) => c.code === country)?.dial ?? '+';
+
 export default function OnboardingPage() {
-  return <SetupGate step="/onboarding">{() => <OnboardingForm />}</SetupGate>;
+  return <SetupGate step="/onboarding">{(me) => <ProfileBasics me={me} />}</SetupGate>;
 }
 
-function OnboardingForm() {
+/** Figma "Profile Basics": country (which picks the KYC region) and phone. Income comes later, in the setup checklist. */
+function ProfileBasics({ me }: { me: Me }) {
+  const profile = useQuery({
+    queryKey: ['profile'],
+    queryFn: () => api<Profile>('/me/profile'),
+    enabled: me.onboarded,
+  });
+  if (me.onboarded && profile.isPending) return <Loading />;
+  if (profile.error) return <ErrorState error={profile.error} retry={() => profile.refetch()} />;
+  return <ProfileForm profile={profile.data} />;
+}
+
+function ProfileForm({ profile }: { profile?: Profile }) {
   const router = useRouter();
   const client = useQueryClient();
+  const country = profile?.country ?? 'NG';
   const form = useForm({
     resolver: zodResolver(schema),
-    defaultValues: { country: 'NG', expectedPayDay: 25 },
+    defaultValues: {
+      country,
+      phone: profile?.phone?.replace(dialCode(country), '') ?? '',
+    },
   });
   const save = useMutation({
     mutationFn: (v: z.output<typeof schema>) =>
-      api('/me/onboarding', { method: 'PUT', body: { ...v, monthlySalary: toKobo(v.monthlySalary) } }),
+      api('/me/onboarding', {
+        method: 'PUT',
+        body: {
+          country: v.country,
+          phone: `${dialCode(v.country)}${v.phone}`,
+          employerName: profile?.employerName ?? undefined,
+          monthlySalary: profile?.monthlySalary ?? undefined,
+          expectedPayDay: profile?.expectedPayDay ?? undefined,
+        },
+      }),
     onSuccess: async () => {
       await client.invalidateQueries({ queryKey: ['me'] });
+      await client.invalidateQueries({ queryKey: ['profile'] });
+      await client.invalidateQueries({ queryKey: ['kyc'] });
       router.replace('/verify-identity');
     },
   });
   const { errors } = form.formState;
+  const selected = useWatch({ control: form.control, name: 'country' });
 
   return (
-    <>
-      <Stepper steps={SETUP_STEPS} current={0} />
-      <h1 className="text-2xl font-semibold text-gray-900">Tell us about your income</h1>
-      <p className="mt-1 mb-6 text-sm text-gray-500">We use this to size your split rules and know when to expect salary.</p>
-      <Card className="p-6">
-        <form onSubmit={form.handleSubmit((v) => save.mutate(v))} className="space-y-5" noValidate>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Country" error={errors.country?.message}>
-              {(id) => (
-                <Select id={id} {...form.register('country')}>
-                  {COUNTRIES.map((c) => (
-                    <option key={c.code} value={c.code}>
-                      {c.name}
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-            <Field label="Phone number" error={errors.phone?.message}>
-              {(id) => <Input id={id} type="tel" autoComplete="tel" placeholder="+2348012345678" {...form.register('phone')} />}
-            </Field>
-          </div>
-          <Field label="Employer name" error={errors.employerName?.message}>
-            {(id) => <Input id={id} autoComplete="organization" placeholder="Acme Ltd" {...form.register('employerName')} />}
+    <KycShell step={0}>
+      <form onSubmit={form.handleSubmit((v) => save.mutate(v))} noValidate className="flex h-full flex-col">
+        <KycTitle
+          title="Profile Basics"
+          body="Select your country of residence. It decides how we verify your identity."
+        />
+        <div className="space-y-4">
+          <Field label="Country" error={errors.country?.message}>
+            {(id) => (
+              <Select id={id} className={tallField} {...form.register('country')}>
+                {COUNTRIES.map((c) => (
+                  <option key={c.code} value={c.code}>
+                    {c.name}
+                  </option>
+                ))}
+              </Select>
+            )}
           </Field>
-          <div className="grid gap-5 sm:grid-cols-2">
-            <Field label="Monthly salary (₦)" error={errors.monthlySalary?.message}>
-              {(id) => <Input id={id} inputMode="decimal" placeholder="600,000" {...form.register('monthlySalary')} />}
-            </Field>
-            <Field label="Usual pay day" error={errors.expectedPayDay?.message}>
-              {(id) => (
-                <Select id={id} {...form.register('expectedPayDay')}>
-                  {Array.from({ length: 31 }, (_, i) => i + 1).map((d) => (
-                    <option key={d} value={d}>
-                      {ordinal(d)} of the month
-                    </option>
-                  ))}
-                </Select>
-              )}
-            </Field>
-          </div>
+          <Field
+            label="Mobile Phone Number"
+            error={errors.phone?.message}
+            hint="We'll use this number for verification and messages about your account."
+          >
+            {(id) => (
+              <div className="flex rounded-xl shadow-xs">
+                <span className="flex h-15 items-center rounded-l-xl border border-r-0 border-[#cfd4dc] px-3.5 text-base text-[#344053]">
+                  {dialCode(selected)}
+                </span>
+                <Input
+                  id={id}
+                  type="tel"
+                  inputMode="tel"
+                  autoComplete="tel-national"
+                  placeholder="803 456 7890"
+                  className="h-15 rounded-l-none text-base"
+                  {...form.register('phone')}
+                />
+              </div>
+            )}
+          </Field>
           <FormError error={save.error} />
-          <Button type="submit" className="w-full" loading={save.isPending}>
-            Continue
-          </Button>
-        </form>
-      </Card>
-    </>
+        </div>
+        <Button type="submit" className={`${tallButton} mt-10 lg:mt-auto`} loading={save.isPending}>
+          Continue
+        </Button>
+      </form>
+    </KycShell>
   );
 }
