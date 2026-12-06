@@ -8,7 +8,7 @@ user defines, every pay cycle, with a double-entry record of every kobo that mov
 
 - **Live app:** https://paysplit-three.vercel.app (admin console: https://paysplit-three.vercel.app/admin/login)
 - **API:** https://paysplit-api-1mb7.onrender.com (free tier, so the first request after 15 idle minutes takes up to a minute)
-- **API docs (OpenAPI / Swagger UI):** https://paysplit-api-1mb7.onrender.com/api/docs
+- **API docs (OpenAPI / Swagger UI):** https://paysplit-api-1mb7.onrender.com/api/docs (raw OpenAPI JSON at `/api/docs-json`)
 - **Demo video:** _added after recording_
 - **Tool choices and why:** [docs/tool-choices.md](docs/tool-choices.md)
 
@@ -19,7 +19,7 @@ This is a sandbox build: Monnify or Paystack, Dojah, Didit and Brevo run in thei
 **Customer app**
 
 - Sign up, verify email, sign in, reset password (all sessions end on reset).
-- Onboarding: country, phone, employer, monthly salary and payday.
+- Onboarding: country and phone; employer, monthly salary and payday come next in the setup checklist.
 - KYC, by region: Nigeria does a BVN or NIN check plus a selfie liveness check (Dojah); every other country verifies
   an ID document plus liveness on Didit's hosted page. One status model for both. Money features stay locked until KYC is approved; the
   API enforces this, not just the UI.
@@ -100,9 +100,17 @@ the env enum (for example `JOB_QUEUE=bullmq`). Nothing else changes.
 - One-time, expiring tokens for email verification and password reset; verification consumes the token on POST, so
   email link scanners cannot burn it.
 - Rate limits per IP and per account/email on auth endpoints; CSRF protection with a trusted-origin check.
-- Role guards: customer routes need a verified customer, money routes need approved KYC, admin routes need the admin role.
+- Role guards: customer routes need a customer with a verified email, money routes also need approved KYC, admin routes need the admin role.
 - Full BVN/NIN numbers are never stored; only a masked value is kept.
 - Provider failures map to HTTP 502 with a safe message; the raw provider response is only logged.
+
+### API documentation
+
+Swagger UI at `/api/docs` documents every endpoint: what it does, who may call it, the request body and query (generated
+from the same Zod schemas that validate requests), the response body, and each error status with its cause. Response
+schemas live in `apps/api/src/common/api-responses.ts`, and each route declares its docs with one `@ApiDoc(...)`
+decorator (`apps/api/src/common/api-docs.ts`). Conventions that apply everywhere are on the page itself: the session
+cookie, money in kobo, the error body, rate limits and the `Idempotency-Key` header on money-moving POSTs.
 
 ### Observability
 
@@ -146,6 +154,7 @@ API log (`EMAIL_PROVIDER=log`). KYC, bank lookup, salary accounts and transfers 
 | `MONNIFY_CONTRACT_CODE`                 | yes (prod)      | Reserved-account contract                                               |
 | `MONNIFY_WALLET_ACCOUNT_NUMBER`         | yes (prod)      | Disbursement wallet that funds transfers                                |
 | `MONNIFY_BASE_URL`                      | no              | Default `https://sandbox.monnify.com`                                   |
+| `MONNIFY_SANDBOX_ACCOUNT_NAME`          | no              | Sandbox only: name used when Monnify's sandbox account lookup fails     |
 | `PAYSTACK_SECRET_KEY`                   | with `paystack` | Test secret key (`sk_test_...`); also verifies legacy webhooks          |
 | `PAYSTACK_DEDICATED_ACCOUNT_BANK`       | no              | Default `test-bank` (test mode); live e.g. `wema-bank`                  |
 | `PAYSTACK_WEBHOOK_SECRET`               | no              | `whsec_...` signing secret for the `paystack-signature` header          |
@@ -158,8 +167,10 @@ API log (`EMAIL_PROVIDER=log`). KYC, bank lookup, salary accounts and transfers 
 | `EMAIL_PROVIDER`                        | no              | `brevo` or `log` (default)                                              |
 | `BREVO_API_KEY`, `EMAIL_FROM`           | with `brevo`    | `EMAIL_FROM` must be a sender verified in Brevo                         |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD`         | no              | Creates or updates the admin account at startup                         |
+| `SENTRY_DSN`                            | no              | Sentry error tracking; unset sends nothing                              |
 
-The web app needs one variable: `API_URL` (default `http://localhost:4000`).
+The web app has two: `API_URL` (where `/api/*` is forwarded, default `http://localhost:4000`) and the optional
+`NEXT_PUBLIC_SENTRY_DSN`, read at build time.
 
 ### Sandbox test data
 
@@ -170,7 +181,8 @@ The web app needs one variable: `API_URL` (default `http://localhost:4000`).
   otherwise every automatic transfer waits for an emailed OTP.
 - Paystack: turn off transfer OTP yourself under Settings → Preferences → Transfer approvals (untick "Confirm
   transfers before sending"). Dedicated accounts use the `test-bank` slug in test mode.
-- Point the provider's webhook URL at `<api-url>/api/webhooks/payments`.
+- Point the provider's webhook URL at `<api-url>/api/webhooks/payments` (in Monnify: Developer → Webhook URLs →
+  "Transaction completion").
 
 ## Tests
 
@@ -197,8 +209,10 @@ The API tests run against a real Postgres engine in memory (PGlite) with the rea
   `node apps/api/dist/main` with `/health` as the health check. Fill in the secret env vars in the dashboard.
 - **Web (Vercel):** import the repo with root directory `apps/web` (settings in `apps/web/vercel.json`) and set
   `API_URL` to the Render URL. Then set the API's `APP_URL` to the Vercel URL.
+- **Email (Brevo):** `EMAIL_FROM` must be a sender verified in Brevo. Brevo accepts mail from an unverified sender and
+  then drops it, and that only shows in Brevo's logs.
 - **Payment provider:** set `PAYMENT_PROVIDER` and point the Monnify or Paystack webhook URL at
-  `<render-url>/api/webhooks/payments`.
+  `<render-url>/api/webhooks/payments` (Monnify: the "Transaction completion" URL).
 
 ## Decisions and trade-offs
 
@@ -216,4 +230,4 @@ The API tests run against a real Postgres engine in memory (PGlite) with the rea
   admin can trigger them from the app. Adapters refuse to do this outside test mode.
 - **Two payment adapters:** Monnify's reserved accounts match the salary-account brief most directly; Paystack is a
   drop-in alternative whose transfer OTP can be turned off from its dashboard. `PAYMENT_PROVIDER` picks one.
-- **Free-tier limits:** Render's free API sleeps after inactivity, so the first request can take ~30 seconds.
+- **Free-tier limits:** Render's free API sleeps after 15 idle minutes, so the first request can take up to a minute.

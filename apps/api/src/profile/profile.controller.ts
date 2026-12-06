@@ -8,6 +8,8 @@ import { CustomerGuard } from '../auth/guards.js';
 import type { Database } from '../database/database.js';
 import { users } from '../database/schema.js';
 import type { User } from '../users/user.js';
+import { ApiAccess, ApiDoc } from '../common/api-docs.js';
+import { preferencesResponse, profileResponse } from '../common/api-responses.js';
 
 /** Country and phone come first (Profile Basics); income can follow in the setup checklist. */
 export const onboardingSchema = z.object({
@@ -40,12 +42,14 @@ const profileColumns = {
 };
 
 @ApiTags('profile')
+@ApiAccess('customer')
 @UseGuards(CustomerGuard)
 @Controller('me')
 export class ProfileController {
   constructor(@InjectDrizzle() private readonly db: Database) {}
 
   @Get('profile')
+  @ApiDoc({ summary: 'Profile with onboarding details', response: profileResponse })
   async profile(@CurrentUser() user: User) {
     const [row] = await this.db.select(profileColumns).from(users).where(eq(users.id, user.id));
     return { ...user, ...row };
@@ -53,6 +57,13 @@ export class ProfileController {
 
   /** Onboarding form; also used to edit these details later. */
   @Put('onboarding')
+  @ApiDoc({
+    summary: 'Save onboarding details',
+    description:
+      'Country and phone. The country decides the KYC provider (Nigeria: BVN/NIN, other countries: hosted check).',
+    response: profileResponse,
+    errors: { 400: 'Invalid request (one message per invalid field)' },
+  })
   async onboarding(@CurrentUser() user: User, @Body({ schema: onboardingSchema }) body: OnboardingDto) {
     await this.db
       .update(users)
@@ -62,6 +73,11 @@ export class ProfileController {
   }
 
   @Put('preferences')
+  @ApiDoc({
+    summary: 'Update notification preferences',
+    response: preferencesResponse,
+    errors: { 400: 'Invalid request (one message per invalid field)' },
+  })
   async preferences(@CurrentUser() user: User, @Body({ schema: preferencesSchema }) body: PreferencesDto) {
     await this.db.update(users).set({ notificationPreferences: body }).where(eq(users.id, user.id));
     return body;

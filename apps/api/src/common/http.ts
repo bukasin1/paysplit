@@ -2,7 +2,12 @@ import { BadRequestException } from '@nestjs/common';
 import { z } from 'zod';
 
 /** A positive amount in kobo. */
-export const kobo = z.number().int().positive().max(Number.MAX_SAFE_INTEGER);
+export const kobo = z
+  .number()
+  .int()
+  .positive()
+  .max(Number.MAX_SAFE_INTEGER)
+  .meta({ description: 'Kobo (₦1 = 100)', example: 500_000 });
 
 /** Validates a client-supplied Idempotency-Key header (unique per click; retries reuse it). */
 export function idempotencyKey(key: string | undefined): string {

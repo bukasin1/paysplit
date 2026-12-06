@@ -41,6 +41,13 @@ import {
   type TokenDto,
   tokenSchema,
 } from './auth.schemas.js';
+import { ApiAccess, ApiDoc } from '../common/api-docs.js';
+import {
+  emailVerifiedResponse,
+  passwordChangedResponse,
+  passwordResetResponse,
+  userResponse,
+} from '../common/api-responses.js';
 
 const signInLimits = {
   default: { limit: 30, ttl: minutes(15) },
@@ -63,6 +70,16 @@ export class AuthController {
   @SkipThrottle({ account: true })
   @Throttle({ default: { limit: 10, ttl: hours(1) } })
   @Post('sign-up')
+  @ApiDoc({
+    summary: 'Create a customer account',
+    description: 'Signs the new user in (sets the `__Host-sid` cookie) and emails a verification link.',
+    status: 201,
+    response: userResponse,
+    errors: {
+      400: 'Invalid request (one message per invalid field)',
+      409: 'An account with this email already exists',
+    },
+  })
   async signUp(@Body({ schema: signUpSchema }) body: SignUpDto) {
     const { confirmPassword: _, ...input } = body;
     const user = await this.credentials.register(input);
@@ -75,6 +92,17 @@ export class AuthController {
   @Throttle(signInLimits)
   @Post('sign-in')
   @HttpCode(200)
+  @ApiDoc({
+    summary: 'Sign in as a customer',
+    description:
+      'Sets the `__Host-sid` session cookie (HttpOnly, Secure, 7 days at most, 1 day idle). Send it with every later request. Repeated failures are rate limited (429).',
+    response: userResponse,
+    errors: {
+      400: 'Invalid request (one message per invalid field)',
+      401: 'Wrong email or password',
+      403: 'Admin accounts sign in at /api/auth/admin/sign-in',
+    },
+  })
   signIn(@Body({ schema: signInSchema }) body: SignInDto) {
     return this.signInAs('customer', body);
   }
@@ -84,17 +112,35 @@ export class AuthController {
   @Throttle(signInLimits)
   @Post('admin/sign-in')
   @HttpCode(200)
+  @ApiDoc({
+    summary: 'Sign in as an admin',
+    description: 'Same cookie as customer sign-in; only accounts with the `admin` role.',
+    response: userResponse,
+    errors: {
+      400: 'Invalid request (one message per invalid field)',
+      401: 'Wrong email or password',
+      403: 'Not an admin account',
+    },
+  })
   adminSignIn(@Body({ schema: signInSchema }) body: SignInDto) {
     return this.signInAs('admin', body);
   }
 
   @Post('sign-out')
   @HttpCode(204)
+  @ApiAccess('signedIn')
+  @ApiDoc({ summary: 'Sign out', description: 'Deletes the session and clears the cookie.', status: 204 })
   async signOut() {
     await this.signInService.signOut();
   }
 
   @Get('me')
+  @ApiAccess('signedIn')
+  @ApiDoc({
+    summary: 'Current user',
+    description: 'Who is signed in, their roles, KYC status and whether onboarding is done.',
+    response: userResponse,
+  })
   me(@CurrentUser() user: User) {
     return user;
   }
@@ -103,6 +149,12 @@ export class AuthController {
   @Public()
   @Post('email/verify')
   @HttpCode(200)
+  @ApiDoc({
+    summary: 'Verify email address',
+    description: 'Called with the token from the emailed link.',
+    response: emailVerifiedResponse,
+    errors: { 400: 'This link is invalid or has expired' },
+  })
   async verifyEmail(@Body({ schema: tokenSchema }) body: TokenDto) {
     const verified = await this.emailVerification.verify(body.token);
     if (!verified) throw new BadRequestException('This link is invalid or has expired');
@@ -112,6 +164,8 @@ export class AuthController {
   @Throttle({ default: { limit: 3, ttl: minutes(15) } })
   @Post('email/resend')
   @HttpCode(202)
+  @ApiAccess('signedIn')
+  @ApiDoc({ summary: 'Resend the verification email', status: 202, errors: { 409: 'Email address already verified' } })
   async resendVerification(@CurrentUser() user: User) {
     if (user.emailVerified) throw new ConflictException('Email address already verified');
     await this.emailVerification.send(user);
@@ -125,6 +179,12 @@ export class AuthController {
   })
   @Post('password/forgot')
   @HttpCode(202)
+  @ApiDoc({
+    summary: 'Request a password reset email',
+    description: 'Always 202, whether or not the email has an account, so accounts cannot be discovered.',
+    status: 202,
+    errors: { 400: 'Invalid request (one message per invalid field)' },
+  })
   forgotPassword(@Body({ schema: emailSchema }) body: EmailDto) {
     this.passwordReset.request(body.email);
   }
@@ -133,6 +193,12 @@ export class AuthController {
   @Public()
   @Post('password/reset')
   @HttpCode(200)
+  @ApiDoc({
+    summary: 'Set a new password from a reset link',
+    description: 'Signs out every session of the user.',
+    response: passwordResetResponse,
+    errors: { 400: 'Invalid request, or the link is invalid or has expired' },
+  })
   async resetPassword(@Body({ schema: resetPasswordSchema }) body: ResetPasswordDto) {
     const result = await this.passwordReset.reset(body.token, body.password);
     if (!result) throw new BadRequestException('This link is invalid or has expired');
@@ -141,6 +207,12 @@ export class AuthController {
 
   /** Name and phone, for customers and admins. */
   @Patch('account')
+  @ApiAccess('signedIn')
+  @ApiDoc({
+    summary: 'Update name and phone',
+    response: userResponse,
+    errors: { 400: 'Invalid request (one message per invalid field)' },
+  })
   async updateAccount(@CurrentUser() user: User, @Body({ schema: accountSchema }) body: AccountDto) {
     await this.users.updateProfile(user.id, body);
     await this.audit.log({
@@ -158,6 +230,13 @@ export class AuthController {
   @Throttle({ default: { limit: 10, ttl: minutes(15) } })
   @Post('password/change')
   @HttpCode(200)
+  @ApiAccess('signedIn')
+  @ApiDoc({
+    summary: 'Change password',
+    description: 'Signs out every other session.',
+    response: passwordChangedResponse,
+    errors: { 400: 'Invalid request, or the current password is incorrect' },
+  })
   async changePassword(@CurrentUser() user: User, @Body({ schema: changePasswordSchema }) body: ChangePasswordDto) {
     if (!(await this.credentials.changePassword(user, body.currentPassword, body.password))) {
       throw new BadRequestException('Your current password is incorrect');

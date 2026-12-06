@@ -12,9 +12,14 @@ const ruleFields = {
   name: z.string().trim().max(60).nullish(),
   method: z.enum(['fixed', 'percentage']),
   /** Fixed: kobo. Percentage: basis points (10000 = 100%). */
-  value: z.number().int().positive().max(Number.MAX_SAFE_INTEGER),
+  value: z
+    .number()
+    .int()
+    .positive()
+    .max(Number.MAX_SAFE_INTEGER)
+    .meta({ description: 'Fixed: kobo. Percentage: basis points (2500 = 25%)', example: 2500 }),
   /** 1 runs first. */
-  priority: z.number().int().min(1).max(10),
+  priority: z.number().int().min(1).max(10).meta({ description: '1 runs first' }),
 };
 const percentageCap = (r: { method?: RuleMethod; value?: number }) =>
   r.method !== 'percentage' || r.value === undefined || r.value <= 10_000;
