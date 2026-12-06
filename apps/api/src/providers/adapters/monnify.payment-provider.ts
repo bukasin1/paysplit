@@ -101,8 +101,8 @@ export class MonnifyPaymentProvider implements PaymentProvider {
       customerName: input.customerName,
       bvn: input.bvn,
       nin: input.nin,
-      getAllAvailableBanks: false,
-      preferredBanks: ['50515'], // Moniepoint MFB
+      // Pinning `preferredBanks` makes the sandbox return 503; the first available bank is enough.
+      getAllAvailableBanks: true,
     });
     const [account] = body.accounts;
     return {
