@@ -22,14 +22,15 @@ describe('PaystackPaymentProvider webhooks', () => {
     const signed = new PaystackPaymentProvider({ ...config, webhookSecret: 'whsec_abc' });
     const header = (t: number, signature: string) => ({ 'paystack-signature': `t=${t},v1=whk_1:${signature}` });
     const now = Math.floor(Date.now() / 1000);
+    const text = body.toString();
 
-    expect(signed.verifyWebhook(body, header(now, sha512('whsec_abc', `${now}.${body}`)))).toBe(true);
-    expect(signed.verifyWebhook(body, header(now, sha512('whsec_other', `${now}.${body}`)))).toBe(false);
-    expect(signed.verifyWebhook(Buffer.from(`${body} `), header(now, sha512('whsec_abc', `${now}.${body}`)))).toBe(
+    expect(signed.verifyWebhook(body, header(now, sha512('whsec_abc', `${now}.${text}`)))).toBe(true);
+    expect(signed.verifyWebhook(body, header(now, sha512('whsec_other', `${now}.${text}`)))).toBe(false);
+    expect(signed.verifyWebhook(Buffer.from(`${text} `), header(now, sha512('whsec_abc', `${now}.${text}`)))).toBe(
       false,
     );
     const old = now - 600;
-    expect(signed.verifyWebhook(body, header(old, sha512('whsec_abc', `${old}.${body}`)))).toBe(false);
+    expect(signed.verifyWebhook(body, header(old, sha512('whsec_abc', `${old}.${text}`)))).toBe(false);
   });
 
   it('normalises a dedicated-account charge into a salary event', () => {

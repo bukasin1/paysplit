@@ -29,7 +29,7 @@ export class PaymentWebhooksService {
     const event = this.payments.parseWebhook(payload);
     const provider = this.payments.name;
     const eventKey = event?.eventKey ?? `unhandled:${createHash('sha256').update(rawBody).digest('hex')}`;
-    const eventType = event?.type ?? String((payload as { eventType?: unknown })?.eventType ?? 'unknown');
+    const eventType = event?.type ?? 'unhandled';
     const where = and(eq(webhookEvents.provider, provider), eq(webhookEvents.eventKey, eventKey));
 
     await this.db

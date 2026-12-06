@@ -253,7 +253,7 @@ export class MonnifyPaymentProvider implements PaymentProvider {
     const response = await fetch(`${this.config.baseUrl}${path}`, {
       method,
       headers: { authorization, 'content-type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
+      ...(body && method === 'POST' ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(30_000),
     });
     const json = (await response.json().catch(() => ({}))) as Partial<MonnifyResponse<T>>;

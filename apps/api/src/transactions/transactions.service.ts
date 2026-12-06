@@ -55,7 +55,7 @@ export class TransactionsService {
     const page = rows.slice(0, query.limit);
     const last = page.at(-1);
     return {
-      items: page.map(({ sortKey: _, ...row }) => row),
+      items: page.map(({ sortKey, ...row }) => row),
       nextCursor: rows.length > query.limit && last ? encodeCursor(last.sortKey, last.id) : null,
     };
   }

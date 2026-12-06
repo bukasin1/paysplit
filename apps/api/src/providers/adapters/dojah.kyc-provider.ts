@@ -66,7 +66,7 @@ export class DojahKycProvider implements KycProvider {
         AppId: this.appId,
         'content-type': 'application/json',
       },
-      body: body ? JSON.stringify(body) : undefined,
+      ...(body && method === 'POST' ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(20_000),
     });
     if (response.status === 400 || response.status === 404) return null;

@@ -264,7 +264,7 @@ export class PaystackPaymentProvider implements PaymentProvider {
     const response = await fetch(`${this.config.baseUrl}${path}`, {
       method,
       headers: { authorization: `Bearer ${this.config.secretKey}`, 'content-type': 'application/json' },
-      body: body ? JSON.stringify(body) : undefined,
+      ...(body && method === 'POST' ? { body: JSON.stringify(body) } : {}),
       signal: AbortSignal.timeout(30_000),
     });
     const json = (await response.json().catch(() => ({}))) as Partial<PaystackResponse<T>>;
@@ -286,7 +286,9 @@ function verifySignedHeader(rawBody: Buffer, header: string, secret: string): bo
   let t: string | undefined;
   const signatures: string[] = [];
   for (const part of header.split(',')) {
-    const [key, value = ''] = [part.slice(0, part.indexOf('=')).trim(), part.slice(part.indexOf('=') + 1).trim()];
+    const i = part.indexOf('=');
+    const key = part.slice(0, i).trim();
+    const value = part.slice(i + 1).trim();
     if (key === 't') t = value;
     if (key === 'v1' && value.includes(':')) signatures.push(value.slice(value.indexOf(':') + 1));
   }

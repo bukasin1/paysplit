@@ -22,7 +22,7 @@ describe('MonnifyPaymentProvider webhooks', () => {
     expect(monnify.verifyWebhook(body, {})).toBe(false);
     expect(monnify.verifyWebhook(body, { 'monnify-signature': 'abc' })).toBe(false);
     expect(
-      monnify.verifyWebhook(Buffer.from(`${body} `), {
+      monnify.verifyWebhook(Buffer.from(`${body.toString()} `), {
         'monnify-signature': signature,
       }),
     ).toBe(false);
