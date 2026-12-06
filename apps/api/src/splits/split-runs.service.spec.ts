@@ -19,6 +19,7 @@ import type { JobQueue } from '../providers/job-queue.js';
 import type { PaymentProvider, TransferResult } from '../providers/payment-provider.js';
 import { PayinsService } from '../payments/payins.service.js';
 import { TransfersService } from '../payments/transfers.service.js';
+import { TransactionsService } from '../transactions/transactions.service.js';
 import { SplitRunsService } from './split-runs.service.js';
 
 const NGN = 100; // kobo per naira
@@ -235,5 +236,20 @@ describe('salary pay-in and split execution', () => {
     expect(first.items).toHaveLength(2);
     expect(await db.select().from(splitRuns).where(eq(splitRuns.userId, user.id))).toHaveLength(1);
     expect(await balance(user.id, 'salary')).toBe(440_000 * NGN);
+  });
+
+  it('filters history by tab and search', async () => {
+    const { user, savings } = await paidAndSplit();
+    const history = new TransactionsService(db);
+    const list = (q: { category?: 'wallet' | 'beneficiary'; search?: string }) =>
+      history.list(user.id, { limit: 30, ...q }).then((p) => p.items);
+
+    const wallet = await list({ category: 'wallet' });
+    expect(wallet.map((t) => t.type)).toEqual(['wallet_allocation']);
+    expect(wallet[0].wallet).toMatchObject({ id: savings.id, name: 'Savings', category: 'savings' });
+    const mum = await list({ search: 'mum' });
+    expect(mum.map((t) => t.type)).toEqual(['transfer_out']);
+    expect(mum[0].beneficiary?.category).toBe('family');
+    expect(await list({ search: '100%' })).toEqual([]);
   });
 });

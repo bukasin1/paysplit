@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { InjectDrizzle } from '@nestjs/drizzle';
-import { and, desc, eq, gte, lte, ne, type SQL, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, ne, or, type SQL, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import type { Database } from '../database/database.js';
 import {
@@ -23,6 +23,12 @@ const TYPES = [
   'wallet_withdrawal',
 ] as const satisfies readonly LedgerTransactionType[];
 
+/** The page's "Wallet" and "Beneficiary" tabs. */
+const CATEGORY_TYPES = {
+  wallet: ['wallet_allocation', 'wallet_withdrawal'],
+  beneficiary: ['transfer_out', 'transfer_reversed'],
+} as const satisfies Record<string, readonly LedgerTransactionType[]>;
+
 /** How a movement looks from the user's side: money arriving, leaving, or moving between their own accounts. */
 const DIRECTION: Record<LedgerTransactionType, 'in' | 'out' | 'internal'> = {
   salary_payin: 'in',
@@ -35,6 +41,9 @@ const DIRECTION: Record<LedgerTransactionType, 'in' | 'out' | 'internal'> = {
 
 export const transactionsQuery = z.object({
   type: z.enum(TYPES).optional(),
+  category: z.enum(['wallet', 'beneficiary']).optional(),
+  /** Matches the description, reference or recipient name. */
+  search: z.string().trim().max(100).optional(),
   walletId: z.uuid().optional(),
   beneficiaryId: z.uuid().optional(),
   // ISO strings (YYYY-MM-DD or full timestamp) so the query stays representable in OpenAPI.
@@ -98,6 +107,15 @@ export class TransactionsService {
     return [
       // A settlement only changes the status of its transfer_out row, so it's hidden unless asked for.
       query.type ? eq(t.type, query.type) : ne(t.type, 'transfer_settled'),
+      query.category ? inArray(t.type, CATEGORY_TYPES[query.category]) : undefined,
+      query.search
+        ? or(
+            ilike(t.description, `%${escapeLike(query.search)}%`),
+            ilike(t.reference, `%${escapeLike(query.search)}%`),
+            ilike(beneficiaries.accountName, `%${escapeLike(query.search)}%`),
+            ilike(beneficiaries.nickname, `%${escapeLike(query.search)}%`),
+          )
+        : undefined,
       query.from ? gte(t.createdAt, new Date(query.from)) : undefined,
       query.to ? lte(t.createdAt, new Date(query.to)) : undefined,
       query.beneficiaryId ? eq(transfers.beneficiaryId, query.beneficiaryId) : undefined,
@@ -142,7 +160,13 @@ export class TransactionsService {
           nickname: beneficiaries.nickname,
           bankName: beneficiaries.bankName,
           accountNumber: beneficiaries.accountNumber,
+          category: beneficiaries.category,
         },
+        wallet: sql<{ id: string; name: string; category: string } | null>`(
+          select json_build_object('id', ${wallets.id}, 'name', ${wallets.name}, 'category', ${wallets.category})
+          from ${ledgerEntries} join ${ledgerAccounts} on ${ledgerAccounts.id} = ${ledgerEntries.accountId}
+          join ${wallets} on ${wallets.id} = ${ledgerAccounts.walletId}
+          where ${ledgerEntries.transactionId} = ${t.id} limit 1)`,
       })
       .from(t)
       .leftJoin(payins, eq(payins.id, t.payinId))
@@ -158,6 +182,8 @@ export class TransactionsService {
     }));
   }
 }
+
+const escapeLike = (s: string) => s.replace(/[\\%_]/g, (c) => `\\${c}`);
 
 function encodeCursor(at: string, id: string) {
   return Buffer.from(JSON.stringify([at, id])).toString('base64url');

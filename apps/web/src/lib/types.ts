@@ -163,7 +163,9 @@ export interface Transaction {
     nickname: string | null;
     bankName: string;
     accountNumber: string;
+    category: string;
   } | null;
+  wallet: { id: string; name: string; category: string } | null;
 }
 
 export interface TransactionDetail extends Transaction {

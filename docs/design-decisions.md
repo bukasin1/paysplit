@@ -69,3 +69,13 @@ same spacing.
 | Amount column | "Amount allocated this month" | "Per Salary": what the rule takes from the expected monthly salary, or "Skipped" / "Paused" | Shows exactly what the split engine will do, including fixed rules that no longer fit. |
 | Header actions | "Add New Rule" | Same, plus "Run split now" | The PRD lets a user start a split by hand. |
 | Priority column | Not shown | Shown first | Rules run in priority order, so the order explains the amounts. |
+
+## Transactions
+
+| Part | Figma | Build | Why |
+|---|---|---|---|
+| Search and tabs | Search box with All / Wallet / Beneficiary | Same, run on the server (`search` and `category` on `GET /transactions`) | Searching only the visible page would miss older entries. |
+| Pagination | Numbered pages with a total ("Showing 10 of 2,045") | Numbered pages, one more page appears while older entries exist; no grand total | The API pages by cursor so long histories stay fast; counting every row on each request would slow it down. |
+| Export Statement CSV | Button | Opens a date-range picker (this month by default), then downloads the CSV | The PRD asks for statements by date range. |
+| Row checkboxes | Shown | Not shown | No bulk action exists for transactions. |
+| Wallet and recipient filters | Not shown | Not on this page; each wallet and beneficiary page lists its own history | Keeps the page matching Figma without losing per-destination history. |

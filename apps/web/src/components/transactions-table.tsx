@@ -2,13 +2,7 @@
 
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
-import {
-  ArrowDownLeft,
-  ArrowLeftRight,
-  ArrowUpRight,
-  Printer,
-} from "lucide-react";
-import { useState } from "react";
+import { Printer } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatDateTime, formatNaira, TRANSACTION_LABELS } from "@/lib/format";
 import type { Transaction, TransactionDetail } from "@/lib/types";
@@ -18,17 +12,9 @@ import {
   Loading,
   Modal,
   StatusBadge,
-  Table,
-  Td,
 } from "./ui";
 
-export function counterparty(t: Transaction) {
-  if (t.beneficiary) return t.beneficiary.nickname || t.beneficiary.accountName;
-  if (t.payin) return t.payin.senderName ?? "Salary";
-  return t.description;
-}
-
-export function Amount({ t }: { t: Transaction }) {
+function Amount({ t }: { t: Transaction }) {
   const sign = t.direction === "in" ? "+" : t.direction === "out" ? "−" : "";
   return (
     <span
@@ -42,66 +28,6 @@ export function Amount({ t }: { t: Transaction }) {
       {sign}
       {formatNaira(t.amount)}
     </span>
-  );
-}
-
-const ICONS = {
-  in: ArrowDownLeft,
-  out: ArrowUpRight,
-  internal: ArrowLeftRight,
-};
-
-export function TransactionsTable({ items }: { items: Transaction[] }) {
-  const [selected, setSelected] = useState<string | null>(null);
-  return (
-    <>
-      <Table head={["Transaction", "Type", "Date", "Status", "Amount"]}>
-        {items.map((t) => {
-          const Icon = ICONS[t.direction];
-          return (
-            <tr
-              key={t.id}
-              className="cursor-pointer hover:bg-gray-50"
-              onClick={() => setSelected(t.id)}
-            >
-              <Td>
-                <div className="flex items-center gap-3">
-                  <span
-                    className={clsx(
-                      "flex size-8 items-center justify-center rounded-full",
-                      t.direction === "in"
-                        ? "bg-green-50 text-green-600"
-                        : t.direction === "out"
-                          ? "bg-red-50 text-danger"
-                          : "bg-brand-50 text-brand-500",
-                    )}
-                  >
-                    <Icon className="size-4" />
-                  </span>
-                  <div className="min-w-0">
-                    <p className="max-w-64 truncate font-medium text-gray-900">
-                      {counterparty(t)}
-                    </p>
-                    <p className="max-w-64 truncate text-xs text-gray-500">
-                      {t.description}
-                    </p>
-                  </div>
-                </div>
-              </Td>
-              <Td>{TRANSACTION_LABELS[t.type] ?? t.type}</Td>
-              <Td className="text-gray-500">{formatDateTime(t.createdAt)}</Td>
-              <Td>
-                <StatusBadge status={t.status} />
-              </Td>
-              <Td>
-                <Amount t={t} />
-              </Td>
-            </tr>
-          );
-        })}
-      </Table>
-      <ReceiptModal id={selected} onClose={() => setSelected(null)} />
-    </>
   );
 }
 
