@@ -17,6 +17,8 @@ services:
         sync: false
       - key: APP_URL
         sync: false
+      - key: PAYMENT_PROVIDER
+        sync: false
       - key: MONNIFY_API_KEY
         sync: false
       - key: MONNIFY_SECRET_KEY
@@ -24,6 +26,12 @@ services:
       - key: MONNIFY_CONTRACT_CODE
         sync: false
       - key: MONNIFY_WALLET_ACCOUNT_NUMBER
+        sync: false
+      - key: PAYSTACK_SECRET_KEY
+        sync: false
+      - key: PAYSTACK_DEDICATED_ACCOUNT_BANK
+        sync: false
+      - key: PAYSTACK_WEBHOOK_SECRET
         sync: false
       - key: DOJAH_APP_ID
         sync: false

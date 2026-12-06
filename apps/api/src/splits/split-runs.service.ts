@@ -197,8 +197,8 @@ export class SplitRunsService implements OnApplicationBootstrap {
               userId,
               beneficiaryId: rule.beneficiaryId!,
               splitItemId: item.id,
-              // Sent to the provider as its idempotency key.
-              reference: `PS${item.id.replaceAll('-', '')}`,
+              // Sent to the provider as its idempotency key; lowercase alphanumeric suits every provider.
+              reference: `ps${item.id.replaceAll('-', '')}`,
               provider: this.payments.name,
               amount: allocation.amount,
               narration: rule.narration ?? 'PaySplit salary split',

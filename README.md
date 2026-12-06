@@ -11,7 +11,7 @@ user defines, every pay cycle, with a double-entry record of every kobo that mov
 - **Demo video:** _added after recording_
 - **Tool choices and why:** [docs/tool-choices.md](docs/tool-choices.md)
 
-This is a sandbox build: Monnify, Dojah and Brevo run in their test environments and no real money moves.
+This is a sandbox build: Monnify or Paystack, Dojah and Brevo run in their test environments and no real money moves.
 
 ## What it does
 
@@ -21,8 +21,8 @@ This is a sandbox build: Monnify, Dojah and Brevo run in their test environments
 - Onboarding: country, phone, employer, monthly salary and payday.
 - KYC: BVN or NIN check plus a selfie liveness check (Dojah). Money features stay locked until KYC is approved; the
   API enforces this, not just the UI.
-- A dedicated salary account (Monnify reserved account) that the employer pays into.
-- Savings wallets and verified beneficiaries (bank list and account-name lookup come from Monnify; the client cannot
+- A dedicated salary account (Monnify reserved account or Paystack dedicated virtual account) that the employer pays into.
+- Savings wallets and verified beneficiaries (bank list and account-name lookup come from the payment provider; the client cannot
   set the account name).
 - Split rules: fixed amount or percentage, priority order, pause/resume, edit, delete, with a live allocation preview.
 - Automatic split when a salary is confirmed, plus an idempotent "Run now".
@@ -31,7 +31,7 @@ This is a sandbox build: Monnify, Dojah and Brevo run in their test environments
 **Admin console** (`/admin/login`, separate sign-in, admin role only)
 
 - Overview, user search, user detail (KYC, salary account, wallets, beneficiaries, rules, pay-ins, runs).
-- **Test salary pay-ins:** builds a signed Monnify-format webhook and sends it through the same webhook handler a real
+- **Test salary pay-ins:** builds a webhook in the active provider's format, signed the way it signs and sends it through the same webhook handler a real
   payment uses, so the demo exercises the real pipeline. Test activity is labelled and audited.
 - Split-run inspection, transfer list and reconciliation, append-only audit log.
 
@@ -56,20 +56,20 @@ Every external dependency sits behind a small interface in `apps/api/src/provide
 `apps/api/src/providers/adapters/`. The split engine, ledger and scheduler only see the interface; an environment
 variable picks the adapter.
 
-| Port              | Interface file        | Adapter today          | Swap example        |
-| ----------------- | --------------------- | ---------------------- | ------------------- |
-| `PaymentProvider` | `payment-provider.ts` | Monnify                | Paystack, Flutterwave |
-| `KycProvider`     | `kyc-provider.ts`     | Dojah                  | Smile ID, Prembly   |
-| `EmailProvider`   | `email-provider.ts`   | Brevo, or `log` in dev | Resend, SES         |
-| `JobQueue`        | `job-queue.ts`        | pg-boss                | BullMQ              |
+| Port              | Interface file        | Adapter today          | Swap example       |
+| ----------------- | --------------------- | ---------------------- | ------------------ |
+| `PaymentProvider` | `payment-provider.ts` | Monnify, Paystack      | Flutterwave, Squad |
+| `KycProvider`     | `kyc-provider.ts`     | Dojah                  | Smile ID, Prembly  |
+| `EmailProvider`   | `email-provider.ts`   | Brevo, or `log` in dev | Resend, SES        |
+| `JobQueue`        | `job-queue.ts`        | pg-boss                | BullMQ             |
 
 To swap one, write a class that implements the interface, register it in `providers.module.ts`, and add its name to
 the env enum (for example `JOB_QUEUE=bullmq`). Nothing else changes.
 
 ### Money flow
 
-1. Monnify calls `POST /api/webhooks/payments`. The handler checks the HMAC-SHA512 `monnify-signature` over the raw
-   body, stores the event once per provider event key, and acknowledges redeliveries.
+1. The provider calls `POST /api/webhooks/payments`. The handler checks the HMAC-SHA512 signature over the raw
+   body (`monnify-signature`, or Paystack's `x-paystack-signature` / `paystack-signature`), stores the event once per provider event key, and acknowledges redeliveries.
 2. The pay-in is recorded once per provider transaction reference and posted to the ledger
    (salary account +, `external` −). A `split.run` job is queued; a sweep every 5 minutes picks up any pay-in whose job was lost.
 3. The split run is unique per pay-in, so a pay-in can never be split twice. It loads the active rules and plans the
@@ -79,7 +79,7 @@ the env enum (for example `JOB_QUEUE=bullmq`). Nothing else changes.
    - a fixed rule that no longer fits is skipped whole and later rules still run;
    - whatever is left stays in the salary account.
 4. Wallet allocations post a ledger journal immediately. Beneficiary allocations move the money to an
-   `in_transit` ledger account and queue a transfer job that calls Monnify with a deterministic reference.
+   `in_transit` ledger account and queue a transfer job that calls the provider with a deterministic reference.
 5. Transfer webhooks and the reconciler settle the transfer. A failure or reversal posts a refund journal back to the
    salary account. A timed-out transfer is looked up at the provider before any retry, so it is never sent twice.
 
@@ -125,21 +125,25 @@ API log (`EMAIL_PROVIDER=log`). KYC, bank lookup, salary accounts and transfers 
 
 `apps/api/.env.example` lists every variable with its default and where to get each key. Summary:
 
-| Variable                                   | Required        | Notes                                                              |
-| ------------------------------------------ | --------------- | ------------------------------------------------------------------ |
-| `DATABASE_URL`                             | yes             | Postgres connection string                                         |
-| `APP_URL`                                  | yes             | Public web URL; used in email links and as the CORS/CSRF origin    |
-| `PORT`                                     | no              | Default `4000`                                                     |
-| `MONNIFY_API_KEY`, `MONNIFY_SECRET_KEY`    | yes (prod)      | Monnify sandbox keys; the secret also signs webhooks               |
-| `MONNIFY_CONTRACT_CODE`                    | yes (prod)      | Reserved-account contract                                          |
-| `MONNIFY_WALLET_ACCOUNT_NUMBER`            | yes (prod)      | Disbursement wallet that funds transfers                           |
-| `MONNIFY_BASE_URL`                         | no              | Default `https://sandbox.monnify.com`                              |
-| `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`         | yes (prod)      | Dojah sandbox keys                                                 |
-| `DOJAH_BASE_URL`                           | no              | Default `https://sandbox.dojah.io`                                 |
-| `KYC_STRICT_NAME_MATCH`                    | no              | Default `true`; set `false` in sandbox, where test IDs have fixed names |
-| `EMAIL_PROVIDER`                           | no              | `brevo` or `log` (default)                                         |
-| `BREVO_API_KEY`, `EMAIL_FROM`              | with `brevo`    | `EMAIL_FROM` must be a sender verified in Brevo                    |
-| `ADMIN_EMAIL`, `ADMIN_PASSWORD`            | no              | Creates or updates the admin account at startup                    |
+| Variable                                | Required        | Notes                                                                   |
+| --------------------------------------- | --------------- | ----------------------------------------------------------------------- |
+| `DATABASE_URL`                          | yes             | Postgres connection string                                              |
+| `APP_URL`                               | yes             | Public web URL; used in email links and as the CORS/CSRF origin         |
+| `PORT`                                  | no              | Default `4000`                                                          |
+| `PAYMENT_PROVIDER`                      | no              | `monnify` (default) or `paystack`; only that provider's keys are needed |
+| `MONNIFY_API_KEY`, `MONNIFY_SECRET_KEY` | yes (prod)      | Monnify sandbox keys; the secret also signs webhooks                    |
+| `MONNIFY_CONTRACT_CODE`                 | yes (prod)      | Reserved-account contract                                               |
+| `MONNIFY_WALLET_ACCOUNT_NUMBER`         | yes (prod)      | Disbursement wallet that funds transfers                                |
+| `MONNIFY_BASE_URL`                      | no              | Default `https://sandbox.monnify.com`                                   |
+| `PAYSTACK_SECRET_KEY`                   | with `paystack` | Test secret key (`sk_test_...`); also verifies legacy webhooks          |
+| `PAYSTACK_DEDICATED_ACCOUNT_BANK`       | no              | Default `test-bank` (test mode); live e.g. `wema-bank`                  |
+| `PAYSTACK_WEBHOOK_SECRET`               | no              | `whsec_...` signing secret for the `paystack-signature` header          |
+| `DOJAH_APP_ID`, `DOJAH_SECRET_KEY`      | yes (prod)      | Dojah sandbox keys                                                      |
+| `DOJAH_BASE_URL`                        | no              | Default `https://sandbox.dojah.io`                                      |
+| `KYC_STRICT_NAME_MATCH`                 | no              | Default `true`; set `false` in sandbox, where test IDs have fixed names |
+| `EMAIL_PROVIDER`                        | no              | `brevo` or `log` (default)                                              |
+| `BREVO_API_KEY`, `EMAIL_FROM`           | with `brevo`    | `EMAIL_FROM` must be a sender verified in Brevo                         |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD`         | no              | Creates or updates the admin account at startup                         |
 
 The web app needs one variable: `API_URL` (default `http://localhost:4000`).
 
@@ -148,7 +152,9 @@ The web app needs one variable: `API_URL` (default `http://localhost:4000`).
 - Dojah: NIN `70123456789`, BVN `22222222222`, OTP `1234`.
 - Monnify: transfer OTP is on by default; ask integration-support@monnify.com to disable it for the sandbox contract,
   otherwise every automatic transfer waits for an emailed OTP.
-- Point the Monnify webhook URL at `<api-url>/api/webhooks/payments`.
+- Paystack: turn off transfer OTP yourself under Settings → Preferences → Transfer approvals (untick "Confirm
+  transfers before sending"). Dedicated accounts use the `test-bank` slug in test mode.
+- Point the provider's webhook URL at `<api-url>/api/webhooks/payments`.
 
 ## Tests
 
@@ -163,6 +169,7 @@ The API tests run against a real Postgres engine in memory (PGlite) with the rea
 - allocation rules: the brief's example, percentage basis, flooring, skipping, ordering, large salaries;
 - ledger: balanced journals, idempotent references, rollback inside a transaction;
 - webhooks: signature checks, tamper rejection, redelivery recorded once;
+- provider adapters: Monnify and Paystack signatures, event normalisation and transfer/retry handling (HTTP stubbed);
 - split execution end to end: one run per pay-in, wallet credits, transfer success, failure refund, reversal refund,
   timeout reconciliation before retry, and manual-run idempotency;
 - KYC name matching and run-status rules; shared money parsing and formatting.
@@ -174,7 +181,8 @@ The API tests run against a real Postgres engine in memory (PGlite) with the rea
   `node apps/api/dist/main` with `/health` as the health check. Fill in the secret env vars in the dashboard.
 - **Web (Vercel):** import the repo with root directory `apps/web` (settings in `apps/web/vercel.json`) and set
   `API_URL` to the Render URL. Then set the API's `APP_URL` to the Vercel URL.
-- **Monnify:** set the webhook URL to `<render-url>/api/webhooks/payments`.
+- **Payment provider:** set `PAYMENT_PROVIDER` and point the Monnify or Paystack webhook URL at
+  `<render-url>/api/webhooks/payments`.
 
 ## Decisions and trade-offs
 
@@ -188,6 +196,8 @@ The API tests run against a real Postgres engine in memory (PGlite) with the rea
 - **The remainder stays in the salary account** rather than moving to an implicit "rest" wallet.
 - **No external bank or card funding:** salary arrives only via the reserved account. The Figma "Link account" step
   became salary-account provisioning.
-- **Test pay-ins sign a webhook locally** with the sandbox secret instead of using Monnify's dashboard simulator, so an
-  admin can trigger them from the app. The adapter refuses to do this outside the sandbox URL.
+- **Test pay-ins sign a webhook locally** with the sandbox secret instead of using the provider's dashboard simulator, so an
+  admin can trigger them from the app. Adapters refuse to do this outside test mode.
+- **Two payment adapters:** Monnify's reserved accounts match the salary-account brief most directly; Paystack is a
+  drop-in alternative whose transfer OTP can be turned off from its dashboard. `PAYMENT_PROVIDER` picks one.
 - **Free-tier limits:** Render's free API sleeps after inactivity, so the first request can take ~30 seconds.

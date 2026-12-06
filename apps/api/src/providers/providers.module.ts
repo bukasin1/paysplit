@@ -10,6 +10,7 @@ import {
   LogEmailProvider,
   DojahKycProvider,
   MonnifyPaymentProvider,
+  PaystackPaymentProvider,
   PgBossJobQueue,
 } from './adapters/index.js';
 
@@ -36,6 +37,15 @@ function required(config: Config, ...keys: (keyof Env)[]): string[] {
       provide: PAYMENT_PROVIDER,
       inject: [ConfigService],
       useFactory: (config: Config) => {
+        if (config.get('PAYMENT_PROVIDER') === 'paystack') {
+          const [secretKey] = required(config, 'PAYSTACK_SECRET_KEY');
+          return new PaystackPaymentProvider({
+            baseUrl: config.get('PAYSTACK_BASE_URL'),
+            secretKey,
+            dedicatedAccountBank: config.get('PAYSTACK_DEDICATED_ACCOUNT_BANK'),
+            webhookSecret: config.get('PAYSTACK_WEBHOOK_SECRET'),
+          });
+        }
         const [apiKey, secretKey, contractCode, walletAccountNumber] = required(
           config,
           'MONNIFY_API_KEY',

@@ -10,12 +10,16 @@ export const envSchema = z.object({
   // Public URL of the web app: email links and CORS/CSRF trusted origin.
   APP_URL: z.url().default('http://localhost:3000'),
 
-  PAYMENT_PROVIDER: z.enum(['monnify']).default('monnify'),
+  PAYMENT_PROVIDER: z.enum(['monnify', 'paystack']).default('monnify'),
   MONNIFY_BASE_URL: z.url().default('https://sandbox.monnify.com'),
   MONNIFY_API_KEY: optional,
   MONNIFY_SECRET_KEY: optional,
   MONNIFY_CONTRACT_CODE: optional,
   MONNIFY_WALLET_ACCOUNT_NUMBER: optional,
+  PAYSTACK_BASE_URL: z.url().default('https://api.paystack.co'),
+  PAYSTACK_SECRET_KEY: optional,
+  PAYSTACK_DEDICATED_ACCOUNT_BANK: z.string().min(1).default('test-bank'),
+  PAYSTACK_WEBHOOK_SECRET: optional,
 
   KYC_PROVIDER: z.enum(['dojah']).default('dojah'),
   // Sandbox IDs belong to test identities; set false there so any account name passes.
