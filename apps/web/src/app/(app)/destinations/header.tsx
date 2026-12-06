@@ -1,18 +1,19 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { usePathname } from "next/navigation";
 import { LinkTabs, PageTitle } from "@/components/panels";
 
 const TABS = [
-  { href: "/destinations", label: "Wallets" },
-  { href: "/destinations/beneficiaries", label: "Beneficiary" },
+  { href: routes.wallets, label: "Wallets" },
+  { href: routes.beneficiaries, label: "Beneficiary" },
 ];
 
 export function DestinationsTitle() {
   return (
     <PageTitle
       title="Destinations"
-      crumb={[{ href: "/dashboard", label: "Dashboard" }]}
+      crumb={[{ href: routes.dashboard, label: "Dashboard" }]}
     />
   );
 }

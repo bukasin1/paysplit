@@ -1,5 +1,6 @@
 'use client';
 
+import type { Route } from 'next';
 import { clsx } from 'clsx';
 import { ChevronDown, LogOut, Menu, X } from 'lucide-react';
 import Link from 'next/link';
@@ -12,7 +13,7 @@ import { Logo } from './logo';
 import { NotificationsBell } from './notifications-bell';
 
 export interface NavItem {
-  href: string;
+  href: Route;
   label: string;
 }
 
@@ -28,7 +29,7 @@ export function AppShell({
   me: Me;
   nav: NavItem[];
   menu: NavItem[];
-  home: string;
+  home: Route;
   badge?: string;
   children: React.ReactNode;
 }) {

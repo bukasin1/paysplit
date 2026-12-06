@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { ShieldCheck } from 'lucide-react';
@@ -22,7 +23,7 @@ export default function AdminLoginPage() {
     mutationFn: (body: z.infer<typeof schema>) => api<Me>('/auth/admin/sign-in', { body }),
     onSuccess: (me) => {
       client.setQueryData(['me'], me);
-      router.replace('/admin/overview');
+      router.replace(routes.admin.overview);
     },
   });
   const { errors } = form.formState;

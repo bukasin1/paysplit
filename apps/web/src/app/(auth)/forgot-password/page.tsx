@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { MailCheck } from 'lucide-react';
@@ -49,7 +50,7 @@ export default function ForgotPasswordPage() {
             Send it again
           </Button>
           <AuthFooter>
-            Remembered it? <AuthLink href="/login">Back to log in</AuthLink>
+            Remembered it? <AuthLink href={routes.login}>Back to log in</AuthLink>
           </AuthFooter>
         </AuthActions>
       </AuthModal>
@@ -80,7 +81,7 @@ export default function ForgotPasswordPage() {
             Send reset link
           </Button>
           <AuthFooter>
-            Remembered it? <AuthLink href="/login">Back to log in</AuthLink>
+            Remembered it? <AuthLink href={routes.login}>Back to log in</AuthLink>
           </AuthFooter>
         </AuthActions>
       </form>

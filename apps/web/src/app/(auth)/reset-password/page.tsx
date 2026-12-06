@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation } from '@tanstack/react-query';
 import { CheckCircle2, LinkIcon } from 'lucide-react';
@@ -45,7 +46,7 @@ function ResetPasswordForm() {
           body="Open the reset link from your email again, or request a new one."
         />
         <AuthActions className="mt-3">
-          <ButtonLink href="/forgot-password" className={tallButton}>
+          <ButtonLink href={routes.forgotPassword} className={tallButton}>
             Request a new link
           </ButtonLink>
         </AuthActions>
@@ -62,7 +63,7 @@ function ResetPasswordForm() {
           body="For your security, we've signed you out of every device. Log in with your new password."
         />
         <AuthActions className="mt-3">
-          <ButtonLink href="/login" className={tallButton}>
+          <ButtonLink href={routes.login} className={tallButton}>
             Log in
           </ButtonLink>
         </AuthActions>
@@ -99,10 +100,10 @@ function ResetPasswordForm() {
           <AuthFooter>
             {reset.isError ? (
               <>
-                Link expired? <AuthLink href="/forgot-password">Request a new one</AuthLink>
+                Link expired? <AuthLink href={routes.forgotPassword}>Request a new one</AuthLink>
               </>
             ) : (
-              <AuthLink href="/login">Back to log in</AuthLink>
+              <AuthLink href={routes.login}>Back to log in</AuthLink>
             )}
           </AuthFooter>
         </AuthActions>

@@ -1,5 +1,7 @@
 "use client";
 
+import type { Route } from "next";
+import { internalLink, routes } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import {
@@ -110,7 +112,7 @@ export default function DashboardPage() {
               </a>
               <RunSplitButton variant="dark" className="h-15 px-5" />
               <Link
-                href="/destinations"
+                href={routes.wallets}
                 className="flex h-15 items-center gap-2 rounded-xl bg-brand-500 px-5 text-sm hover:bg-brand-600"
               >
                 <Plus className="size-4" /> Create Wallet
@@ -133,14 +135,14 @@ export default function DashboardPage() {
                 {pctOf(split.allocated, salary)}% of Salary
               </span>
             }
-            href="/rules"
+            href={routes.rules}
           />
           <Metric
             title="Total in Wallets"
             value={formatNaira(wallets.data?.totalBalance ?? 0)}
             caption="Active wallets"
             extra={`${wallets.data?.items.length ?? 0} wallets`}
-            href="/destinations"
+            href={routes.wallets}
           />
           <Metric
             title="Expected Next Split Run"
@@ -158,7 +160,7 @@ export default function DashboardPage() {
                 {funded ? "Available" : "Unavailable"}
               </span>
             }
-            href="/settings"
+            href={routes.settings}
           />
         </section>
 
@@ -167,7 +169,7 @@ export default function DashboardPage() {
             <CashFlow query={transactions} />
             <Panel
               title="Salary Partition"
-              action={{ href: "/rules", label: "See rules" }}
+              action={{ href: routes.rules, label: "See rules" }}
             >
               {rules.isPending || profile.isPending ? (
                 <Loading />
@@ -177,7 +179,9 @@ export default function DashboardPage() {
                 <EmptyState
                   title="No active split rules"
                   body="Rules decide where your salary goes the moment it lands."
-                  action={<ButtonLink href="/rules">Create a rule</ButtonLink>}
+                  action={
+                    <ButtonLink href={routes.rules}>Create a rule</ButtonLink>
+                  }
                 />
               ) : (
                 <Gauge salary={salary} split={split} />
@@ -188,7 +192,7 @@ export default function DashboardPage() {
             <RecentActivity query={transactions} />
             <Panel
               title="Wallets"
-              action={{ href: "/destinations", label: "View all" }}
+              action={{ href: routes.wallets, label: "View all" }}
             >
               {wallets.error ? (
                 <ErrorState
@@ -201,7 +205,7 @@ export default function DashboardPage() {
                 <EmptyState
                   title="No wallets yet"
                   action={
-                    <ButtonLink href="/destinations">
+                    <ButtonLink href={routes.wallets}>
                       Create a wallet
                     </ButtonLink>
                   }
@@ -233,7 +237,7 @@ function NotificationCards({ items }: { items: Notification[] }) {
       {latest.map((n) => (
         <Link
           key={n.id}
-          href={n.link ?? "/transactions"}
+          href={internalLink(n.link) ?? routes.transactions}
           className="notice-card w-[300px] shrink-0 snap-start rounded-[20px] p-5 hover:brightness-110 sm:w-[350px]"
         >
           <span className="flex items-center justify-between text-sm text-white/70">
@@ -290,7 +294,7 @@ function BalanceCard({
           )
         )}
         <Link
-          href="/salary-account"
+          href={routes.salaryAccount}
           className="font-medium text-brand-500 hover:underline"
         >
           View Account Details
@@ -306,7 +310,7 @@ function Panel({
   children,
 }: {
   title: string;
-  action: { href: string; label: string };
+  action: { href: Route; label: string };
   children: React.ReactNode;
 }) {
   return (
@@ -609,7 +613,7 @@ function RecentActivity({ query }: { query: TxQuery }) {
           Showing {shown.length} of {matches.length} activity entries
         </span>
         <Link
-          href="/transactions"
+          href={routes.transactions}
           className="flex items-center gap-1 text-brand-500 hover:underline"
         >
           View Full Ledger <ChevronRight className="size-[18px]" />
@@ -626,7 +630,7 @@ function WalletStack({ wallets }: { wallets: Wallet[] }) {
       {wallets.slice(0, 3).map((w, i) => (
         <Link
           key={w.id}
-          href={`/destinations/wallets/${w.id}`}
+          href={routes.wallet(w.id)}
           className={clsx(
             "flex items-start justify-between rounded-[22px] border border-white p-4 pb-[60px] hover:brightness-[0.98]",
             i > 0 && "-mt-11",

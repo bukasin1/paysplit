@@ -1,3 +1,4 @@
+import { routes } from '@/lib/routes';
 import { ArrowRight, BellRing, Landmark, PiggyBank, ShieldCheck, Split, Users } from 'lucide-react';
 import Link from 'next/link';
 import { Logo } from '@/components/logo';
@@ -60,10 +61,10 @@ export default function LandingPage() {
             </a>
           </nav>
           <div className="flex items-center gap-3 text-sm">
-            <Link href="/login" className="px-3 py-2 text-gray-200 hover:text-white">
+            <Link href={routes.login} className="px-3 py-2 text-gray-200 hover:text-white">
               Login
             </Link>
-            <Link href="/signup" className="rounded-xl bg-brand-500 px-4 py-2.5 font-medium hover:bg-brand-600">
+            <Link href={routes.signup} className="rounded-xl bg-brand-500 px-4 py-2.5 font-medium hover:bg-brand-600">
               Get Started
             </Link>
           </div>
@@ -88,7 +89,7 @@ export default function LandingPage() {
           </p>
           <div className="mt-10 flex flex-wrap gap-3">
             <Link
-              href="/signup"
+              href={routes.signup}
               className="inline-flex h-12 items-center gap-2 rounded-xl bg-brand-500 px-6 font-medium hover:bg-brand-600"
             >
               Get Started <ArrowRight className="size-4" />

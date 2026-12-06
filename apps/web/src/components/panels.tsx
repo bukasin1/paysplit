@@ -1,5 +1,6 @@
 "use client";
 
+import type { Route } from "next";
 /** Building blocks of the Figma app screens: page title, panels, tables, filters and goal bars. */
 
 import { clsx } from "clsx";
@@ -13,7 +14,7 @@ export function PageTitle({
   actions,
 }: {
   title: string;
-  crumb: { href: string; label: string }[];
+  crumb: { href: Route; label: string }[];
   /** Last breadcrumb, when it differs from the title (e.g. a wallet's name). */
   current?: string;
   actions?: React.ReactNode;
@@ -70,7 +71,7 @@ export function Metric({
   value?: string;
   caption?: string;
   extra?: React.ReactNode;
-  href?: string;
+  href?: Route;
   children?: React.ReactNode;
 }) {
   return (
@@ -200,7 +201,7 @@ export function LinkTabs({
   tabs,
   active,
 }: {
-  tabs: { href: string; label: string }[];
+  tabs: { href: Route; label: string }[];
   active: string;
 }) {
   return (

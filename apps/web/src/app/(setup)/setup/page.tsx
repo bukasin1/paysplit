@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Banknote, Landmark, PiggyBank, Split, Users } from 'lucide-react';
@@ -22,7 +23,7 @@ const STEPS = [
 ];
 
 export default function SetupPage() {
-  return <SetupGate step="/setup">{() => <SetupWizard />}</SetupGate>;
+  return <SetupGate step={routes.setup}>{() => <SetupWizard />}</SetupGate>;
 }
 
 /** Figma "Configure your Salary Partitions": a centred modal that walks through income, wallets, recipients and rules. */
@@ -35,7 +36,7 @@ function SetupWizard() {
   const beneficiaries = useQuery({ queryKey: ['beneficiaries'], queryFn: () => api<Beneficiary[]>('/beneficiaries') });
   const rules = useQuery({ queryKey: ['rules'], queryFn: () => api<RuleList>('/rules') });
 
-  const done = () => router.replace('/dashboard');
+  const done = () => router.replace(routes.dashboard);
   const last = STEPS.length - 1;
   const created =
     step === 1

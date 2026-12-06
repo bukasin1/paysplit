@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 /** Building blocks for the admin console: pay-in tables, the test pay-in flow and split-run details. */
 
 import { toKobo } from '@paysplit/shared';
@@ -17,7 +18,7 @@ import { Badge, Button, Field, FormError, Input, Loading, Modal, StatusBadge, Ta
 /** Name and email, linking to the user's admin page. */
 export function Employee({ person }: { person: Person }) {
   return (
-    <Link href={`/admin/users/${person.id}`} className="block min-w-0 hover:text-brand-500">
+    <Link href={routes.admin.user(person.id)} className="block min-w-0 hover:text-brand-500">
       <span className="block truncate text-[#171918]">{fullName(person)}</span>
       <span className="block max-w-48 truncate text-xs text-[#7b7b7b]">{person.email}</span>
     </Link>
@@ -39,7 +40,7 @@ export function PayinsTable({ items, showUser = true }: { items: AdminPayin[]; s
         <tr key={p.id}>
           {showUser && (
             <Td>
-              <Link href={`/admin/users/${p.user.id}`} className="font-medium text-gray-900 hover:text-brand-500">
+              <Link href={routes.admin.user(p.user.id)} className="font-medium text-gray-900 hover:text-brand-500">
                 {fullName(p.user)}
               </Link>
               <p className="text-xs text-gray-500">{p.user.email}</p>
@@ -54,7 +55,7 @@ export function PayinsTable({ items, showUser = true }: { items: AdminPayin[]; s
           <Td className="space-x-2 text-right">
             {p.isTest && <TestBadge />}
             {p.runId && (
-              <Link href={`/admin/split-runs/${p.runId}`} className="text-sm text-brand-500 hover:underline">
+              <Link href={routes.admin.splitRun(p.runId)} className="text-sm text-brand-500 hover:underline">
                 View split
               </Link>
             )}
@@ -151,7 +152,7 @@ export function TestPayinButton({
             {result.run && <RunSummary run={result.run} />}
             <div className="flex justify-end gap-2">
               {result.runId && (
-                <Link href={`/admin/split-runs/${result.runId}`} onClick={close} className="self-center text-sm text-brand-500 hover:underline">
+                <Link href={routes.admin.splitRun(result.runId)} onClick={close} className="self-center text-sm text-brand-500 hover:underline">
                   Open split details
                 </Link>
               )}

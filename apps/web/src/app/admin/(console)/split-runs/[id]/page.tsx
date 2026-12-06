@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useQuery } from '@tanstack/react-query';
 import { useParams } from 'next/navigation';
 import { RunItems, RunSummary } from '@/components/admin';
@@ -25,8 +26,8 @@ export default function SplitRunPage() {
       <PageHeader
         title="Split run"
         crumb={[
-          { href: '/admin/payins', label: 'Pay-ins' },
-          { href: `/admin/users/${r.userId}`, label: 'Customer' },
+          { href: routes.admin.payins, label: 'Pay-ins' },
+          { href: routes.admin.user(r.userId), label: 'Customer' },
         ]}
         actions={<StatusBadge status={r.status} />}
       />

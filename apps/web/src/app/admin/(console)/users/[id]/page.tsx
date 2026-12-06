@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import Link from "next/link";
@@ -64,8 +65,8 @@ export default function UserDetailPage() {
         title="Users"
         current={fullName(u)}
         crumb={[
-          { href: "/admin/overview", label: "Dashboard" },
-          { href: "/admin/users", label: "Manage Users" },
+          { href: routes.admin.overview, label: "Dashboard" },
+          { href: routes.admin.users, label: "Manage Users" },
         ]}
       />
 
@@ -203,7 +204,7 @@ function PayinsAndRuns({ user: u }: { user: AdminUserDetail }) {
                 </td>
                 <td>
                   <Link
-                    href={`/admin/split-runs/${run.id}`}
+                    href={routes.admin.splitRun(run.id)}
                     className="text-brand-500 hover:underline"
                   >
                     View

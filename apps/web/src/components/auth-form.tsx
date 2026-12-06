@@ -1,5 +1,7 @@
 'use client';
 
+import type { Route } from 'next';
+import { routes } from '@/lib/routes';
 import { clsx } from 'clsx';
 import { Eye, EyeOff, X } from 'lucide-react';
 import Link from 'next/link';
@@ -16,11 +18,11 @@ export const tallButton = 'h-15 w-full text-base';
 /** The white card each auth step sits in (Figma "Modal": 540px wide, 20px radius). */
 export function AuthModal({
   wide,
-  closeHref = '/',
+  closeHref = routes.home,
   children,
 }: {
   wide?: boolean;
-  closeHref?: string;
+  closeHref?: Route;
   children: React.ReactNode;
 }) {
   return (
@@ -98,7 +100,7 @@ export function useRedirectIfSignedIn() {
   const { data: me } = useMe();
   const router = useRouter();
   useEffect(() => {
-    if (me) router.replace(isAdmin(me) ? '/admin/overview' : customerHome(me));
+    if (me) router.replace(isAdmin(me) ? routes.admin.overview : customerHome(me));
   }, [me, router]);
 }
 

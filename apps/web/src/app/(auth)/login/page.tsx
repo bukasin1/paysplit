@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -68,14 +69,14 @@ export default function LoginPage() {
             )}
           </Field>
           <div className="flex justify-end">
-            <AuthLink href="/forgot-password" className="text-sm no-underline hover:underline">
+            <AuthLink href={routes.forgotPassword} className="text-sm no-underline hover:underline">
               Forgot password
             </AuthLink>
           </div>
           <FormError error={signIn.error} />
           {isAdminAccount && (
             <p className="text-sm">
-              <AuthLink href="/admin/login">Go to the admin console</AuthLink>
+              <AuthLink href={routes.admin.login}>Go to the admin console</AuthLink>
             </p>
           )}
         </AuthBody>
@@ -84,7 +85,7 @@ export default function LoginPage() {
             {signIn.isPending ? 'Logging in…' : 'Confirm'}
           </Button>
           <AuthFooter>
-            Don&apos;t have an account? <AuthLink href="/signup">Create One</AuthLink>
+            Don&apos;t have an account? <AuthLink href={routes.signup}>Create One</AuthLink>
           </AuthFooter>
         </AuthActions>
       </form>

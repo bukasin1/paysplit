@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Eye, Pencil, Plus, Trash2 } from "lucide-react";
 import Link from "next/link";
@@ -175,7 +176,7 @@ export default function BeneficiariesPage() {
                   <tr key={b.id}>
                     <td>
                       <Link
-                        href={`/destinations/beneficiaries/${b.id}`}
+                        href={routes.beneficiary(b.id)}
                         className="text-[#171918] hover:text-brand-500"
                       >
                         {b.nickname || b.accountName}
@@ -206,7 +207,7 @@ export default function BeneficiariesPage() {
                     <td>
                       <div className="flex justify-end gap-2">
                         <Link
-                          href={`/destinations/beneficiaries/${b.id}`}
+                          href={routes.beneficiary(b.id)}
                           aria-label={`View ${b.accountName}`}
                           className="p-1 text-[#171918] hover:text-brand-500"
                         >

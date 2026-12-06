@@ -1,5 +1,7 @@
 'use client';
 
+import type { Route } from 'next';
+import { routes } from '@/lib/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
 import { api, ApiError } from './api';
@@ -23,11 +25,11 @@ export function useMe() {
 export const isAdmin = (me: Me | null | undefined) => !!me?.roles.includes('admin');
 
 /** The next setup step a customer still has to finish, or the dashboard. */
-export function customerHome(me: Me): string {
-  if (!me.emailVerified) return '/verify-email';
-  if (!me.onboarded) return '/onboarding';
-  if (me.kycStatus !== 'approved') return '/verify-identity';
-  return '/dashboard';
+export function customerHome(me: Me): Route {
+  if (!me.emailVerified) return routes.verifyEmail;
+  if (!me.onboarded) return routes.onboarding;
+  if (me.kycStatus !== 'approved') return routes.verifyIdentity;
+  return routes.dashboard;
 }
 
 export function useSignOut() {
@@ -38,7 +40,7 @@ export function useSignOut() {
     onSettled: () => {
       const wasAdmin = isAdmin(client.getQueryData<Me | null>(['me']));
       client.clear();
-      router.replace(wasAdmin ? '/admin/login' : '/login');
+      router.replace(wasAdmin ? routes.admin.login : routes.login);
     },
   });
 }

@@ -1,5 +1,6 @@
 'use client';
 
+import type { Route } from 'next';
 import { clsx } from 'clsx';
 import { AlertCircle, Inbox, Loader2, X } from 'lucide-react';
 import Link from 'next/link';
@@ -276,7 +277,7 @@ export function PageHeader({
   actions,
 }: {
   title: string;
-  crumb?: { href: string; label: string }[];
+  crumb?: { href: Route; label: string }[];
   actions?: React.ReactNode;
 }) {
   return (

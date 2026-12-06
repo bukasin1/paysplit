@@ -1,5 +1,7 @@
 'use client';
 
+import type { Route } from 'next';
+import { routes } from '@/lib/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Check, Clock, ScanFace, ShieldCheck, XCircle } from 'lucide-react';
@@ -17,7 +19,7 @@ import type { KycResult, KycState } from '@/lib/types';
 type IdType = 'bvn' | 'nin';
 
 export default function VerifyIdentityPage() {
-  return <SetupGate step="/verify-identity">{() => <VerifyIdentity />}</SetupGate>;
+  return <SetupGate step={routes.verifyIdentity}>{() => <VerifyIdentity />}</SetupGate>;
 }
 
 function VerifyIdentity() {
@@ -61,7 +63,7 @@ function VerifyIdentity() {
   const state = kyc.data;
   const { status, step, reason } = state;
   // Country (and so the KYC region) can still change until the first check has been sent.
-  const previousHref = status === 'not_started' ? '/onboarding' : undefined;
+  const previousHref = status === 'not_started' ? routes.onboarding : undefined;
 
   if (status === 'approved')
     return (
@@ -221,7 +223,7 @@ function VerifyIdentity() {
 }
 
 /** Figma's two region choices. The country chosen in Profile Basics decides which one applies. */
-function RegionCards({ active, changeHref }: { active: 'nigeria' | 'international'; changeHref?: string }) {
+function RegionCards({ active, changeHref }: { active: 'nigeria' | 'international'; changeHref?: Route }) {
   const regions = [
     { key: 'nigeria', title: 'Nigeria Identity', body: 'BVN + NIN' },
     { key: 'international', title: 'International ID', body: "Passport / Driver's License" },
@@ -271,7 +273,7 @@ function RegionCards({ active, changeHref }: { active: 'nigeria' | 'internationa
 }
 
 /** International path: ID document + liveness on the provider's secure page, which sends the user back here. */
-function HostedVerification({ state, previousHref }: { state: KycState; previousHref?: string }) {
+function HostedVerification({ state, previousHref }: { state: KycState; previousHref?: Route }) {
   const start = useMutation({
     mutationFn: () => api<{ url: string }>('/kyc/session', { method: 'POST' }),
     onSuccess: ({ url }) => window.location.assign(url),
@@ -327,7 +329,7 @@ function ApprovedModal({ hosted }: { hosted: boolean }) {
           loading={leaving}
           onClick={() => {
             setLeaving(true);
-            router.push('/setup');
+            router.push(routes.setup);
             void client.invalidateQueries({ queryKey: ['me'] });
           }}
         >

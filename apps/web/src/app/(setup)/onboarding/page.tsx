@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -25,7 +26,7 @@ const schema = z.object({
 const dialCode = (country: string) => COUNTRIES.find((c) => c.code === country)?.dial ?? '+';
 
 export default function OnboardingPage() {
-  return <SetupGate step="/onboarding">{(me) => <ProfileBasics me={me} />}</SetupGate>;
+  return <SetupGate step={routes.onboarding}>{(me) => <ProfileBasics me={me} />}</SetupGate>;
 }
 
 /** Figma "Profile Basics": country (which picks the KYC region) and phone. Income comes later, in the setup checklist. */
@@ -67,7 +68,7 @@ function ProfileForm({ profile }: { profile?: Profile }) {
       await client.invalidateQueries({ queryKey: ['me'] });
       await client.invalidateQueries({ queryKey: ['profile'] });
       await client.invalidateQueries({ queryKey: ['kyc'] });
-      router.replace('/verify-identity');
+      router.replace(routes.verifyIdentity);
     },
   });
   const { errors } = form.formState;

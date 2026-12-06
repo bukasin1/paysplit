@@ -1,5 +1,7 @@
 'use client';
 
+import type { Route } from 'next';
+import { routes } from '@/lib/routes';
 import { usePathname, useRouter } from 'next/navigation';
 import { Suspense, useEffect } from 'react';
 import { customerHome, isAdmin, useMe } from '@/lib/session';
@@ -21,8 +23,8 @@ function Gate(props: GateProps) {
 
 interface GateProps {
   allow: (me: Me) => boolean;
-  redirect: (me: Me) => string;
-  signedOut: string;
+  redirect: (me: Me) => Route;
+  signedOut: Route;
   children: (me: Me) => React.ReactNode;
 }
 
@@ -44,9 +46,9 @@ function GateInner({ allow, redirect, signedOut, children }: GateProps) {
 export function CustomerGate({ children }: { children: (me: Me) => React.ReactNode }) {
   return (
     <Gate
-      allow={(me) => !isAdmin(me) && customerHome(me) === '/dashboard'}
-      redirect={(me) => (isAdmin(me) ? '/admin/overview' : customerHome(me))}
-      signedOut="/login"
+      allow={(me) => !isAdmin(me) && customerHome(me) === routes.dashboard}
+      redirect={(me) => (isAdmin(me) ? routes.admin.overview : customerHome(me))}
+      signedOut={routes.login}
     >
       {children}
     </Gate>
@@ -54,13 +56,13 @@ export function CustomerGate({ children }: { children: (me: Me) => React.ReactNo
 }
 
 /** Setup pages are reachable while their step is outstanding; Profile Basics stays editable until KYC starts. */
-export function SetupGate({ step, children }: { step: string; children: (me: Me) => React.ReactNode }) {
-  const editingProfile = (me: Me) => step === '/onboarding' && me.onboarded && me.kycStatus === 'not_started';
+export function SetupGate({ step, children }: { step: Route; children: (me: Me) => React.ReactNode }) {
+  const editingProfile = (me: Me) => step === routes.onboarding && me.onboarded && me.kycStatus === 'not_started';
   return (
     <Gate
-      allow={(me) => !isAdmin(me) && (customerHome(me) === step || step === '/setup' || editingProfile(me))}
-      redirect={(me) => (isAdmin(me) ? '/admin/overview' : customerHome(me))}
-      signedOut="/login"
+      allow={(me) => !isAdmin(me) && (customerHome(me) === step || step === routes.setup || editingProfile(me))}
+      redirect={(me) => (isAdmin(me) ? routes.admin.overview : customerHome(me))}
+      signedOut={routes.login}
     >
       {children}
     </Gate>
@@ -69,7 +71,7 @@ export function SetupGate({ step, children }: { step: string; children: (me: Me)
 
 export function AdminGate({ children }: { children: (me: Me) => React.ReactNode }) {
   return (
-    <Gate allow={isAdmin} redirect={() => '/dashboard'} signedOut="/admin/login">
+    <Gate allow={isAdmin} redirect={() => routes.dashboard} signedOut={routes.admin.login}>
       {children}
     </Gate>
   );

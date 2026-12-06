@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { toKobo } from "@paysplit/shared";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, ArrowUpFromLine, Pencil, Trash2 } from "lucide-react";
@@ -35,8 +36,8 @@ const FILTERS = [
 ];
 
 const CRUMB = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/destinations", label: "Destinations" },
+  { href: routes.dashboard, label: "Dashboard" },
+  { href: routes.wallets, label: "Destinations" },
 ];
 
 export default function WalletPage() {
@@ -61,7 +62,7 @@ export default function WalletPage() {
       client.invalidateQueries({ queryKey: ["wallets"] });
       client.invalidateQueries({ queryKey: ["rules"] });
       toast("Wallet archived");
-      router.replace("/destinations");
+      router.replace(routes.wallets);
     },
   });
 
@@ -74,7 +75,7 @@ export default function WalletPage() {
           <ErrorState error={wallet.error} retry={() => wallet.refetch()} />
           <p className="pb-6 text-center text-sm">
             <Link
-              href="/destinations"
+              href={routes.wallets}
               className="text-brand-500 hover:underline"
             >
               Back to all wallets
@@ -105,7 +106,7 @@ export default function WalletPage() {
         <div className="flex flex-wrap items-center justify-between gap-3 px-2 pt-1">
           <h2 className="flex items-center gap-3 text-xl text-[#171918]">
             <Link
-              href="/destinations"
+              href={routes.wallets}
               aria-label="Back to destinations"
               className="hover:text-brand-500"
             >

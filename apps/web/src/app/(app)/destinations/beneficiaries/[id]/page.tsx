@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, Copy } from "lucide-react";
 import Link from "next/link";
@@ -14,8 +15,8 @@ import { formatNaira } from "@/lib/format";
 import type { Beneficiary, Page, RuleList, Transaction } from "@/lib/types";
 
 const CRUMB = [
-  { href: "/dashboard", label: "Dashboard" },
-  { href: "/destinations/beneficiaries", label: "Destinations" },
+  { href: routes.dashboard, label: "Dashboard" },
+  { href: routes.beneficiaries, label: "Destinations" },
 ];
 
 export default function BeneficiaryPage() {
@@ -52,7 +53,7 @@ export default function BeneficiaryPage() {
               body="It may have been removed. Your other beneficiaries are still on the Destinations page."
               action={
                 <Link
-                  href="/destinations/beneficiaries"
+                  href={routes.beneficiaries}
                   className="text-brand-500 hover:underline"
                 >
                   Back to beneficiaries
@@ -94,7 +95,7 @@ export default function BeneficiaryPage() {
       <Frame className="space-y-4">
         <h2 className="flex items-center gap-3 px-2 pt-1 text-xl text-[#171918]">
           <Link
-            href="/destinations/beneficiaries"
+            href={routes.beneficiaries}
             aria-label="Back to beneficiaries"
             className="hover:text-brand-500"
           >

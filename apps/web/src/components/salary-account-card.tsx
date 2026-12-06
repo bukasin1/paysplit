@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useQuery } from '@tanstack/react-query';
 import { Copy } from 'lucide-react';
 import Link from 'next/link';
@@ -26,7 +27,7 @@ export function SalaryAccountDetails({ account }: { account: SalaryAccount | nul
   if (account === undefined) return <div className="h-12 w-56 animate-pulse rounded-xl bg-white/10" />;
   if (!account) {
     return (
-      <Link href="/salary-account" className="text-sm text-brand-300 underline">
+      <Link href={routes.salaryAccount} className="text-sm text-brand-300 underline">
         Your salary account isn&apos;t ready yet — set it up
       </Link>
     );

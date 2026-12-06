@@ -1,5 +1,6 @@
+import { routes } from '@/lib/routes';
 import { redirect } from 'next/navigation';
 
 export default function AdminIndex() {
-  redirect('/admin/overview');
+  redirect(routes.admin.overview);
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { toKobo } from "@paysplit/shared";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { ChevronRight, Copy } from "lucide-react";
@@ -52,7 +53,7 @@ export default function SettingsPage() {
     <>
       <PageTitle
         title="Profile & Setting"
-        crumb={[{ href: "/dashboard", label: "Dashboard" }]}
+        crumb={[{ href: routes.dashboard, label: "Dashboard" }]}
       />
       <Frame className="grid items-start gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <div className="flex flex-col gap-4">
@@ -150,7 +151,7 @@ function AccountDetails() {
           <p className="text-sm text-[#555653]">
             Your salary account isn&apos;t open yet.{" "}
             <Link
-              href="/salary-account"
+              href={routes.salaryAccount}
               className="text-brand-500 hover:underline"
             >
               Open it now
@@ -176,7 +177,7 @@ function AccountDetails() {
       <div className="flex items-center justify-between px-3 pt-2">
         <h3 className="text-lg text-[#171918]">Wallets</h3>
         <Link
-          href="/destinations/wallets"
+          href={routes.wallets}
           className="text-sm text-brand-500 hover:underline"
         >
           View all
@@ -190,7 +191,7 @@ function AccountDetails() {
         <p className="rounded-[20px] border border-[#e4e4e4] bg-white p-4 text-sm text-[#555653]">
           No wallets yet.{" "}
           <Link
-            href="/destinations/wallets"
+            href={routes.wallets}
             className="text-brand-500 hover:underline"
           >
             Create one
@@ -201,7 +202,7 @@ function AccountDetails() {
           {wallets.data.items.slice(0, 3).map((w, i) => (
             <li key={w.id}>
               <Link
-                href={`/destinations/wallets/${w.id}`}
+                href={routes.wallet(w.id)}
                 className="flex items-center gap-3 rounded-[20px] border border-white p-3 hover:brightness-[0.98]"
                 style={{
                   background: `linear-gradient(90deg, ${w.color ?? WALLET_COLORS[i % WALLET_COLORS.length]}1f, #ffffff)`,

@@ -1,5 +1,6 @@
 'use client';
 
+import { internalLink } from '@/lib/routes';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { clsx } from 'clsx';
 import { Bell } from 'lucide-react';
@@ -86,8 +87,9 @@ export function NotificationsBell() {
                   if (n.link) setOpen(false);
                 };
                 const className = 'block w-full border-b border-gray-50 px-4 py-3 text-left hover:bg-gray-50';
-                return n.link ? (
-                  <Link key={n.id} href={n.link} onClick={onClick} className={className}>
+                const href = internalLink(n.link);
+                return href ? (
+                  <Link key={n.id} href={href} onClick={onClick} className={className}>
                     {body}
                   </Link>
                 ) : (

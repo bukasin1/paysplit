@@ -1,3 +1,5 @@
+import type { Route } from "next";
+import { routes } from "@/lib/routes";
 import {
   ArrowRight,
   GraduationCap,
@@ -42,11 +44,11 @@ export function WalletIcon({
 
 export function WalletCard({
   wallet,
-  href = `/destinations/wallets/${wallet.id}`,
+  href = routes.wallet(wallet.id),
 }: {
   wallet: Wallet;
   /** Null hides the "View wallet" link (e.g. in the admin console). */
-  href?: string | null;
+  href?: Route | null;
 }) {
   const color = wallet.color ?? WALLET_COLORS[0];
   return (

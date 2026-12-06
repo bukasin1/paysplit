@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { CheckCircle2, MailOpen, ShieldCheck } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
@@ -62,7 +63,7 @@ function ConfirmLink({ token, me }: { token: string; me: Me | null }) {
           body="Log in to continue setting up your account."
         />
         <AuthActions className="mt-3">
-          <ButtonLink href="/login" className={tallButton}>
+          <ButtonLink href={routes.login} className={tallButton}>
             Log in
           </ButtonLink>
         </AuthActions>
@@ -87,7 +88,7 @@ function ConfirmLink({ token, me }: { token: string; me: Me | null }) {
           me ? (
             <ResendButton label="Send me a new link" />
           ) : (
-            <ButtonLink href="/login" className={tallButton}>
+            <ButtonLink href={routes.login} className={tallButton}>
               Log in to get a new link
             </ButtonLink>
           )
@@ -208,7 +209,7 @@ function SignedOut() {
         body="Your session has ended. Log in and we'll pick up where you left off."
       />
       <AuthActions className="mt-3">
-        <ButtonLink href="/login" className={tallButton}>
+        <ButtonLink href={routes.login} className={tallButton}>
           Log in
         </ButtonLink>
       </AuthActions>

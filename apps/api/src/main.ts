@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import { AppModule } from './app.module.js';
+import { requestLog } from './common/request-log.js';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule, {
@@ -13,6 +14,7 @@ async function bootstrap() {
 
   // Behind Render's proxy: rate limits and logs need the client's IP.
   app.set('trust proxy', 1);
+  app.use(requestLog);
   // Room for a KYC selfie (base64 JPEG).
   app.useBodyParser('json', { limit: '6mb' });
   app.setGlobalPrefix('api', { exclude: ['health', 'ready'] });

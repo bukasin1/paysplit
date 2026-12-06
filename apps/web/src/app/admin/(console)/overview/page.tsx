@@ -1,5 +1,7 @@
 "use client";
 
+import type { Route } from "next";
+import { routes } from "@/lib/routes";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronRight, Eye, Receipt } from "lucide-react";
 import Link from "next/link";
@@ -32,7 +34,7 @@ const greeting = () => {
 const matches = (p: Person, term: string) =>
   `${fullName(p)} ${p.email}`.toLowerCase().includes(term.trim().toLowerCase());
 
-function FullLink({ href, label }: { href: string; label: string }) {
+function FullLink({ href, label }: { href: Route; label: string }) {
   return (
     <Link
       href={href}
@@ -91,31 +93,31 @@ export default function OverviewPage() {
           caption="Enrolled employees"
           extra={
             <Link
-              href="/admin/users"
+              href={routes.admin.users}
               className="text-brand-500 hover:underline"
             >
               Browse/view all
             </Link>
           }
-          href="/admin/users"
+          href={routes.admin.users}
         />
         <Metric
           title="Verified Users"
           value={String(o.users.verified)}
           caption={`${rate}% verification rate`}
-          href="/admin/users"
+          href={routes.admin.users}
         />
         <Metric
           title="Pending Verification"
           value={String(o.users.pendingVerification)}
           caption="Identity checks in progress or in review"
-          href="/admin/users"
+          href={routes.admin.users}
         />
         <Metric
           title="Total Salary Paid"
           value={formatNaira(o.salary.total)}
           caption={`Paid in to ${o.salary.recipients} employee${o.salary.recipients === 1 ? "" : "s"}`}
-          href="/admin/payins"
+          href={routes.admin.payins}
         />
       </div>
       <Frame className="grid gap-4 xl:grid-cols-2">
@@ -134,7 +136,7 @@ export default function OverviewPage() {
                 <span className="text-[#7b7b7b]">
                   Showing {users.length} of {o.users.total} users
                 </span>
-                <FullLink href="/admin/users" label="View Full List" />
+                <FullLink href={routes.admin.users} label="View Full List" />
               </>
             )
           }
@@ -172,7 +174,7 @@ export default function OverviewPage() {
                   </td>
                   <td>
                     <Link
-                      href={`/admin/users/${u.id}`}
+                      href={routes.admin.user(u.id)}
                       aria-label={`View ${fullName(u)}`}
                       className="text-[#171918] hover:text-brand-500"
                     >
@@ -199,7 +201,7 @@ export default function OverviewPage() {
                 <span className="text-[#7b7b7b]">
                   Showing {payins.length} of {o.salary.count} payments
                 </span>
-                <FullLink href="/admin/payins" label="View Full Ledger" />
+                <FullLink href={routes.admin.payins} label="View Full Ledger" />
               </>
             )
           }
@@ -244,7 +246,7 @@ export default function OverviewPage() {
                   <td>
                     {p.runId ? (
                       <Link
-                        href={`/admin/split-runs/${p.runId}`}
+                        href={routes.admin.splitRun(p.runId)}
                         aria-label="View split"
                         className="text-[#171918] hover:text-brand-500"
                       >

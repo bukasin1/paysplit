@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { useState } from 'react';
@@ -64,7 +65,7 @@ function TestPayinsTable({ items }: { items: TestPayin[] }) {
       {items.map((t) => (
         <tr key={t.id}>
           <Td>
-            <Link href={`/admin/users/${t.user.id}`} className="font-medium text-gray-900 hover:text-brand-500">
+            <Link href={routes.admin.user(t.user.id)} className="font-medium text-gray-900 hover:text-brand-500">
               {fullName(t.user)}
             </Link>
             <p className="text-xs text-gray-500">{t.user.email}</p>
@@ -78,7 +79,7 @@ function TestPayinsTable({ items }: { items: TestPayin[] }) {
           </Td>
           <Td>
             {t.runId && (
-              <Link href={`/admin/split-runs/${t.runId}`} className="text-brand-500 hover:underline">
+              <Link href={routes.admin.splitRun(t.runId)} className="text-brand-500 hover:underline">
                 View split
               </Link>
             )}

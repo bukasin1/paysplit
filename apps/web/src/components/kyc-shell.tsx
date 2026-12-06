@@ -1,5 +1,6 @@
 'use client';
 
+import type { Route } from 'next';
 import { clsx } from 'clsx';
 import { Check, ChevronLeft } from 'lucide-react';
 import Image from 'next/image';
@@ -14,7 +15,7 @@ export function KycShell({
   children,
 }: {
   step: number;
-  previousHref?: string;
+  previousHref?: Route;
   children: React.ReactNode;
 }) {
   return (

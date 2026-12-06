@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { PersonalDetails, Security } from "@/components/account-settings";
 import { Frame, PageTitle } from "@/components/panels";
 import { ErrorState, Loading } from "@/components/ui";
@@ -18,7 +19,7 @@ export default function AdminSettingsPage() {
     <>
       <PageTitle
         title="Setting"
-        crumb={[{ href: "/admin/overview", label: "Dashboard" }]}
+        crumb={[{ href: routes.admin.overview, label: "Dashboard" }]}
       />
       <Frame className="grid items-start gap-4 lg:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
         <section className="rounded-3xl bg-linear-to-b from-[#eaf6ff] to-[#f9f9f9] p-4">

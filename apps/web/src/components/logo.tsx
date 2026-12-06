@@ -1,3 +1,4 @@
+import type { Route } from 'next';
 import Link from 'next/link';
 import { clsx } from 'clsx';
 
@@ -13,7 +14,7 @@ export function LogoMark({ className }: { className?: string }) {
   );
 }
 
-export function Logo({ href = '/', dark = false }: { href?: string; dark?: boolean }) {
+export function Logo({ href = '/', dark = false }: { href?: Route; dark?: boolean }) {
   return (
     <Link href={href} className={clsx('flex items-center gap-2 font-semibold', dark ? 'text-white' : 'text-gray-900')}>
       <LogoMark />

@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { clsx } from "clsx";
 import { Upload } from "lucide-react";
 import { useState } from "react";
@@ -14,7 +15,7 @@ export default function TransactionsPage() {
     <>
       <PageTitle
         title="Transactions"
-        crumb={[{ href: "/dashboard", label: "Dashboard" }]}
+        crumb={[{ href: routes.dashboard, label: "Dashboard" }]}
         actions={
           <Button onClick={() => setExporting(true)}>
             <Upload className="size-4" /> Export Statement CSV

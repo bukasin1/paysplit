@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'next/navigation';
@@ -40,7 +41,7 @@ export default function SignupPage() {
     mutationFn: (body: z.infer<typeof schema>) => api<Me>('/auth/sign-up', { body }),
     onSuccess: (me) => {
       client.setQueryData(['me'], me);
-      router.replace('/verify-email');
+      router.replace(routes.verifyEmail);
     },
   });
   const { errors } = form.formState;
@@ -112,8 +113,8 @@ export default function SignupPage() {
           <FormError error={signUp.error} />
           {emailTaken && (
             <p className="text-sm text-[#475466]">
-              Is this you? <AuthLink href="/login">Log in instead</AuthLink> or{' '}
-              <AuthLink href="/forgot-password">reset your password</AuthLink>.
+              Is this you? <AuthLink href={routes.login}>Log in instead</AuthLink> or{' '}
+              <AuthLink href={routes.forgotPassword}>reset your password</AuthLink>.
             </p>
           )}
         </AuthBody>
@@ -122,7 +123,7 @@ export default function SignupPage() {
             {signUp.isPending ? 'Creating your account…' : 'Confirm'}
           </Button>
           <AuthFooter>
-            Already have an account? <AuthLink href="/login">Sign in</AuthLink>
+            Already have an account? <AuthLink href={routes.login}>Sign in</AuthLink>
           </AuthFooter>
         </AuthActions>
       </form>

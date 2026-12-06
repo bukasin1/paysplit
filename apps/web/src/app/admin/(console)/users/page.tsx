@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { clsx } from "clsx";
 import { Eye } from "lucide-react";
@@ -65,7 +66,7 @@ export default function UsersPage() {
       <PageTitle
         title="Users"
         current="Manage Users"
-        crumb={[{ href: "/admin/overview", label: "Dashboard" }]}
+        crumb={[{ href: routes.admin.overview, label: "Dashboard" }]}
       />
       <div className="mb-6 grid gap-4 sm:grid-cols-3">
         <Metric
@@ -212,7 +213,7 @@ export default function UsersPage() {
                           />
                         )}
                         <Link
-                          href={`/admin/users/${u.id}`}
+                          href={routes.admin.user(u.id)}
                           aria-label={`View ${fullName(u)}`}
                           className="text-[#171918] hover:text-brand-500"
                         >

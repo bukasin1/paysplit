@@ -1,5 +1,6 @@
 "use client";
 
+import { routes } from "@/lib/routes";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Pause, Pencil, Play, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
@@ -117,7 +118,7 @@ export default function RulesPage() {
     <>
       <PageTitle
         title="Split Rules"
-        crumb={[{ href: "/dashboard", label: "Dashboard" }]}
+        crumb={[{ href: routes.dashboard, label: "Dashboard" }]}
         actions={
           <>
             <RunSplitButton variant="outline" />

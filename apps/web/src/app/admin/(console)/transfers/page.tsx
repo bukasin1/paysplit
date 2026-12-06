@@ -1,5 +1,6 @@
 'use client';
 
+import { routes } from '@/lib/routes';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { RefreshCw } from 'lucide-react';
 import Link from 'next/link';
@@ -68,7 +69,7 @@ export default function TransfersPage() {
               {list.data.items.map(({ transfer: t, user, beneficiary }) => (
                 <tr key={t.id}>
                   <Td>
-                    <Link href={`/admin/users/${user.id}`} className="font-medium text-gray-900 hover:text-brand-500">
+                    <Link href={routes.admin.user(user.id)} className="font-medium text-gray-900 hover:text-brand-500">
                       {fullName(user)}
                     </Link>
                   </Td>
