@@ -402,7 +402,8 @@ function CashFlow({ query }: { query: TxQuery }) {
     const s = sums.get(key(new Date(t.createdAt)));
     if (!s) continue;
     if (t.type === "wallet_allocation") s.wallets += t.amount;
-    if (t.type === "transfer_out") s.beneficiaries += t.amount;
+    if (t.type === "transfer_out" && !["failed", "reversed"].includes(t.status))
+      s.beneficiaries += t.amount;
     if (t.type === "salary_payin") s.salary += t.amount;
   }
   const rows = months.map((m) => ({ month: m, ...sums.get(key(m))! }));

@@ -59,7 +59,7 @@ function destination(t: Transaction) {
     case "transfer_out":
       return recipient ? `Transfer to ${recipient}` : t.description;
     case "transfer_reversed":
-      return recipient ? `Refund from ${recipient}` : t.description;
+      return recipient ? `Refund: transfer to ${recipient}` : t.description;
     default:
       return t.description;
   }
