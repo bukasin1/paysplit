@@ -161,7 +161,8 @@ export class AdminController {
   @HttpCode(202)
   @ApiDoc({
     summary: 'Reconcile pending transfers',
-    description: 'Queues a job that asks the provider for the final status of every pending transfer.',
+    description:
+      'Queues a re-check with the provider for every transfer pending for over 2 minutes. Results land in the background, usually within seconds.',
     status: 202,
     response: reconcileResponse,
   })

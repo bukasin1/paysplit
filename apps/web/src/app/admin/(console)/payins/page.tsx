@@ -17,7 +17,8 @@ export default function PayinsPage() {
   const list = useQuery({
     queryKey: ['admin', tab, page],
     queryFn: () => api<Paged<AdminPayin | TestPayin>>(`${path}?page=${page}`),
-    placeholderData: keepPreviousData,
+    // Keep the old page while paging, but never show one tab's rows in the other tab's table.
+    placeholderData: (previous, query) => (query?.queryKey[1] === tab ? keepPreviousData(previous) : undefined),
   });
 
   return (
