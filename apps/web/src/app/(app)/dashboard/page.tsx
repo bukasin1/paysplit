@@ -106,6 +106,7 @@ export default function DashboardPage() {
             <div className="flex flex-wrap gap-3">
               <a
                 href="/api/transactions/statement.csv"
+                title="Download your full statement as CSV"
                 className="flex h-15 items-center gap-2 rounded-xl border border-[#e4e4e4] bg-black/20 px-5 text-sm hover:bg-black/40"
               >
                 Export <Download className="size-4" />

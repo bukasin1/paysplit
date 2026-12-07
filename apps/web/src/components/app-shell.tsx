@@ -76,7 +76,7 @@ export function AppShell({
         </div>
         {mobileOpen && (
           <nav className="border-t border-gray-100 px-4 py-2 md:hidden">
-            {[...nav, ...menu].map((item) => (
+            {nav.map((item) => (
               <Link
                 key={item.href}
                 href={item.href}

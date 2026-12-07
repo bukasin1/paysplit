@@ -227,7 +227,8 @@ The API tests run against a real Postgres engine in memory (PGlite) with the rea
 - **No external bank or card funding:** salary arrives only via the reserved account. The Figma "Link account" step
   became salary-account provisioning.
 - **Test pay-ins sign a webhook locally** with the sandbox secret instead of using the provider's dashboard simulator, so an
-  admin can trigger them from the app. Adapters refuse to do this outside test mode.
+  admin can trigger them from the app. Each payment adapter only builds this webhook with sandbox keys (Monnify: a
+  sandbox base URL; Paystack: an `sk_test_` key), so test pay-ins can't be faked in production.
 - **Two payment adapters:** Monnify's reserved accounts match the salary-account brief most directly; Paystack is a
   drop-in alternative whose transfer OTP can be turned off from its dashboard. `PAYMENT_PROVIDER` picks one.
 - **Free-tier limits:** Render's free API sleeps after 15 idle minutes, so the first request can take up to a minute.

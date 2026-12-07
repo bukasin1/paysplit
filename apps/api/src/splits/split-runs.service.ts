@@ -238,7 +238,7 @@ export class SplitRunsService implements OnApplicationBootstrap {
         type: 'split_executed',
         title: 'Salary split',
         body: `${formatNaira(result.plan.allocatedAmount)} was split across ${paid} destination${paid === 1 ? '' : 's'}. ${formatNaira(result.plan.remainderAmount)} stays in your salary account.`,
-        link: `/transactions/runs/${result.runId}`,
+        link: '/transactions',
       });
     }
     return { runId: result.runId, created: result.created };
