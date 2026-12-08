@@ -30,7 +30,14 @@ export function KycShell({
       </div>
       <div className="flex flex-col gap-4 rounded-[32px] border border-[#e4e4e4] bg-white p-3 sm:p-4 lg:min-h-[760px] lg:flex-row">
         <aside className="rounded-[20px] bg-linear-to-b from-[#eaf6ff] to-white px-6 py-6 lg:w-[492px] lg:shrink-0 lg:py-10">
-          <Image src="/kyc-illustration.png" alt="" width={144} height={144} className="mx-auto hidden lg:block" />
+          <Image
+            src="/kyc-illustration.png"
+            alt=""
+            width={144}
+            height={144}
+            loading="eager"
+            className="mx-auto hidden lg:block"
+          />
           <ol className="flex justify-between gap-2 text-center lg:mt-12 lg:flex-col lg:gap-6">
             {KYC_STEPS.map((label, i) => (
               <li

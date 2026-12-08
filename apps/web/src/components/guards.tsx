@@ -55,12 +55,21 @@ export function CustomerGate({ children }: { children: (me: Me) => React.ReactNo
   );
 }
 
-/** Setup pages are reachable while their step is outstanding; Profile Basics stays editable until KYC starts. */
+/**
+ * Setup pages are reachable while their step is outstanding. Profile Basics stays editable until KYC starts,
+ * Verify Identity keeps showing "Identity Approved" afterwards, and the Setup Checklist needs approved KYC.
+ */
 export function SetupGate({ step, children }: { step: Route; children: (me: Me) => React.ReactNode }) {
-  const editingProfile = (me: Me) => step === routes.onboarding && me.onboarded && me.kycStatus === 'not_started';
+  const allow = (me: Me) => {
+    if (isAdmin(me)) return false;
+    const home = customerHome(me);
+    if (step === routes.setup) return home === routes.dashboard;
+    if (step === routes.verifyIdentity) return home === step || me.kycStatus === 'approved';
+    return home === step || (step === routes.onboarding && me.onboarded && me.kycStatus === 'not_started');
+  };
   return (
     <Gate
-      allow={(me) => !isAdmin(me) && (customerHome(me) === step || step === routes.setup || editingProfile(me))}
+      allow={allow}
       redirect={(me) => (isAdmin(me) ? routes.admin.overview : customerHome(me))}
       signedOut={routes.login}
     >

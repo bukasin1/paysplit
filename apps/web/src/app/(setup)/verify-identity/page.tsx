@@ -327,10 +327,11 @@ function ApprovedModal({ hosted }: { hosted: boolean }) {
         <Button
           className={tallButton}
           loading={leaving}
-          onClick={() => {
+          onClick={async () => {
             setLeaving(true);
+            // The checklist needs the approved KYC status, so refresh it before going there.
+            await client.refetchQueries({ queryKey: ['me'] });
             router.push(routes.setup);
-            void client.invalidateQueries({ queryKey: ['me'] });
           }}
         >
           Continue to Setup Checklist
