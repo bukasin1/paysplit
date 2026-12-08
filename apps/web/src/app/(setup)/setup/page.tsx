@@ -16,10 +16,16 @@ import { formatNaira, formatPercent, ordinal } from '@/lib/format';
 import type { Beneficiary, Profile, RuleList, SalaryAccount, Wallet } from '@/lib/types';
 
 const STEPS = [
-  { label: 'Income', sub: 'Salary Info', title: 'Salary Income Source', icon: Banknote },
-  { label: 'Wallets', sub: 'Savings Pocket', title: 'Create your first wallet', icon: PiggyBank },
-  { label: 'Recipients', sub: 'Beneficiary', title: 'Add someone you send money to', icon: Users },
-  { label: 'Rules', sub: 'Split Strategy', title: 'Set your split rules', icon: Split },
+  { label: 'Income', sub: 'Salary Info', title: 'Salary Income Source', more: 'Salary Income Source', icon: Banknote },
+  { label: 'Wallets', sub: 'Savings Pocket', title: 'Create your first wallet', more: 'Add another wallet', icon: PiggyBank },
+  {
+    label: 'Recipients',
+    sub: 'Beneficiary',
+    title: 'Add someone you send money to',
+    more: 'Add another recipient',
+    icon: Users,
+  },
+  { label: 'Rules', sub: 'Split Strategy', title: 'Set your split rules', more: 'Add another rule', icon: Split },
 ];
 
 export default function SetupPage() {
@@ -48,6 +54,9 @@ function SetupWizard() {
               (r) => `${r.destination.name}: ${r.method === 'fixed' ? formatNaira(r.value) : formatPercent(r.value)}`,
             )
           : undefined;
+  // Each step stays open for more entries; the footer moves on once the step has something in it.
+  const filled = step === 0 ? !!profile.data?.monthlySalary : !!created?.length;
+  const next = () => (step === last ? done() : setStep(step + 1));
 
   return (
     <div className="flex justify-center py-4 sm:py-10">
@@ -114,7 +123,7 @@ function SetupWizard() {
               </p>
             </div>
           )}
-          <h2 className="text-lg font-medium text-[#171918]">{STEPS[step].title}</h2>
+          <h2 className="text-lg font-medium text-[#171918]">{filled ? STEPS[step].more : STEPS[step].title}</h2>
           {!!created?.length && (
             <div className="flex flex-wrap gap-2">
               {created.map((name) => (
@@ -132,8 +141,8 @@ function SetupWizard() {
             ) : (
               <Loading />
             ))}
-          {step === 1 && <WalletForm key={wallets.data?.items.length} onDone={() => setStep(2)} />}
-          {step === 2 && <BeneficiaryForm key={beneficiaries.data?.length} onDone={() => setStep(3)} />}
+          {step === 1 && <WalletForm key={wallets.data?.items.length} onDone={() => {}} />}
+          {step === 2 && <BeneficiaryForm key={beneficiaries.data?.length} onDone={() => {}} />}
           {step === 3 && (
             <RuleForm key={rules.data?.items.length} salary={profile.data?.monthlySalary} onDone={() => {}} />
           )}
@@ -147,12 +156,8 @@ function SetupWizard() {
           >
             {step === 0 ? 'Skip setup' : 'Back'}
           </Button>
-          <Button
-            variant={step === last ? 'primary' : 'outline'}
-            className="h-15 flex-1 text-base"
-            onClick={step === last ? done : () => setStep(step + 1)}
-          >
-            {step === last ? 'Go to dashboard' : 'Skip this step'}
+          <Button variant={filled || step === last ? 'primary' : 'outline'} className="h-15 flex-1 text-base" onClick={next}>
+            {step === last ? 'Go to dashboard' : filled ? `Continue to ${STEPS[step + 1].label}` : 'Skip this step'}
           </Button>
         </footer>
       </section>
