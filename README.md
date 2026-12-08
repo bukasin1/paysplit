@@ -9,7 +9,7 @@ user defines, every pay cycle, with a double-entry record of every kobo that mov
 - **Live app:** https://paysplit-three.vercel.app (admin console: https://paysplit-three.vercel.app/admin/login)
 - **API:** https://paysplit-api-1mb7.onrender.com (free tier, so the first request after 15 idle minutes takes up to a minute)
 - **API docs (OpenAPI / Swagger UI):** https://paysplit-api-1mb7.onrender.com/api/docs (raw OpenAPI JSON at `/api/docs-json`)
-- **Demo video:** _added after recording_
+- **Demo video:** https://www.loom.com/share/24aa28dc313944b88d86ac5f0e9aee92 (4 min 23 s)
 - **Tool choices and why:** [docs/tool-choices.md](docs/tool-choices.md)
 
 This is a sandbox build: Monnify or Paystack, Dojah, Didit and Brevo run in their test environments and no real money moves.
