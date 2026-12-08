@@ -251,7 +251,7 @@ export class AdminService {
   }
 
   async reconcileTransfers(actor: User) {
-    await this.transfers.reconcile();
+    await this.transfers.reconcile(0);
     await this.audit.log({ actorId: actor.id, actorRole: 'admin', action: 'admin.transfers_reconciled' });
     return { queued: true };
   }

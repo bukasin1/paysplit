@@ -162,7 +162,7 @@ export class AdminController {
   @ApiDoc({
     summary: 'Reconcile pending transfers',
     description:
-      'Queues a re-check with the provider for every transfer pending for over 2 minutes. Results land in the background, usually within seconds.',
+      'Queues a re-check with the provider for every pending transfer, however recent. Results land in the background, usually within seconds. The same check also runs every minute on its own.',
     status: 202,
     response: reconcileResponse,
   })

@@ -31,7 +31,7 @@ export class TransfersService implements OnApplicationBootstrap {
   async onApplicationBootstrap() {
     await this.jobs.subscribe<SendTransferJob>(Jobs.sendTransfer, (job) => this.send(job.transferId));
     await this.jobs.subscribe(Jobs.reconcileTransfers, () => this.reconcile());
-    await this.jobs.schedule(Jobs.reconcileTransfers, '*/5 * * * *');
+    await this.jobs.schedule(Jobs.reconcileTransfers, '* * * * *');
   }
 
   /**
@@ -67,12 +67,15 @@ export class TransfersService implements OnApplicationBootstrap {
     await this.applyResult(transfer.reference, result);
   }
 
-  /** Re-checks transfers stuck in pending (missed webhooks, crashed workers). */
-  async reconcile(): Promise<void> {
+  /**
+   * Re-checks pending transfers with the provider (missed webhooks, crashed workers).
+   * The schedule skips transfers younger than a minute, which their own job is still handling.
+   */
+  async reconcile(minAgeMs = 60_000): Promise<void> {
     const stuck = await this.db
       .select({ id: transfers.id })
       .from(transfers)
-      .where(and(eq(transfers.status, 'pending'), lt(transfers.updatedAt, new Date(Date.now() - 2 * 60_000))))
+      .where(and(eq(transfers.status, 'pending'), lt(transfers.updatedAt, new Date(Date.now() - minAgeMs))))
       .limit(100);
     for (const { id } of stuck) {
       await this.jobs.publish<SendTransferJob>(
